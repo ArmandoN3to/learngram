@@ -59,11 +59,12 @@ function handler(req, res) {
   }
 
   const name = target.slice(ROOT.length).replace(/\\/g, '/');
-  const fresh = name === '/index.html' || name === '/sw.js' || name.endsWith('.webmanifest');
+  // Só os arquivos de assets/ têm hash no nome e podem ficar em cache para sempre.
+  // O resto (index, service worker, manifest, logo e ícones) é sempre conferido de novo.
+  const hashed = name.startsWith('/assets/');
   res.writeHead(200, {
     'Content-Type': TYPES[extname(target).toLowerCase()] || 'application/octet-stream',
-    // index e service worker sempre atualizados; o resto tem nome com hash e pode ficar em cache
-    'Cache-Control': fresh ? 'no-cache' : 'public, max-age=31536000, immutable',
+    'Cache-Control': hashed ? 'public, max-age=31536000, immutable' : 'no-cache',
     'X-Content-Type-Options': 'nosniff',
   });
   createReadStream(target).pipe(res);
