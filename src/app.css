@@ -1,0 +1,96 @@
+body {
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'cv11', 'ss01';
+}
+
+:root[data-mantine-color-scheme='dark'] body {
+  background: #060a10;
+}
+
+:root[data-mantine-color-scheme='light'] body {
+  background: #f2f6f9;
+}
+
+.wordmark-accent {
+  color: light-dark(#1f3b57, #9fb7c9);
+}
+
+.hero-glow {
+  position: absolute;
+  inset: -120px 0 auto 0;
+  height: 420px;
+  pointer-events: none;
+  background: radial-gradient(60% 60% at 50% 0%, rgba(31, 59, 87, 0.6), transparent 70%);
+}
+
+.lesson-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: var(--mantine-radius-md);
+  transition: background 120ms ease;
+}
+
+.lesson-row:hover {
+  background: light-dark(rgba(31, 59, 87, 0.06), var(--mantine-color-dark-5));
+}
+
+.lesson-row[data-active] {
+  background: light-dark(rgba(31, 59, 87, 0.1), rgba(159, 183, 201, 0.12));
+}
+
+.lesson-row[data-active] .lesson-title {
+  color: light-dark(var(--mantine-color-ocean-7), var(--mantine-color-mist-1));
+}
+
+.course-card {
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.course-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+}
+
+.player-shell {
+  position: relative;
+  background: #000;
+  border-radius: var(--mantine-radius-lg);
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+}
+
+.player-shell video {
+  width: 100%;
+  height: 100%;
+  display: block;
+  background: #000;
+}
+
+.player-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 12px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+  text-align: center;
+  padding: 24px;
+}
+
+.caption-text {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.sticky-aside {
+  position: sticky;
+  top: 76px;
+}
