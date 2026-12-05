@@ -4,6 +4,7 @@
  * a chave, a sessão e o progresso ficam no navegador.
  */
 import { createServer } from 'node:http';
+import { execFile } from 'node:child_process';
 import { createReadStream, existsSync, statSync, appendFileSync } from 'node:fs';
 import { extname, join, normalize, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -36,11 +37,48 @@ const log = (msg) => {
   }
 };
 
+const json = (res, status, body) => {
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(JSON.stringify(body));
+};
+
+/**
+ * Cria (ou refaz) o atalho "Learngram" na área de trabalho, pelo mesmo script do README.
+ * Só aceita pedidos da própria página do Learngram (mesma origem), para outro site
+ * aberto no navegador não conseguir mexer na área de trabalho.
+ */
+function criarAtalho(req, res) {
+  const origem = req.headers.origin;
+  const permitidas = [`http://localhost:${PORT}`, `http://127.0.0.1:${PORT}`, `http://[::1]:${PORT}`];
+  if (!origem || !permitidas.includes(origem)) return json(res, 403, { ok: false, erro: 'origem não permitida' });
+  if (process.platform !== 'win32') return json(res, 501, { ok: false, erro: 'só no Windows' });
+
+  const script = join(HERE, '..', 'scripts', 'criar-atalho.ps1');
+  execFile(
+    'powershell.exe',
+    ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script],
+    { windowsHide: true, timeout: 20_000, encoding: 'utf8' },
+    (erro, saida, falha) => {
+      if (erro) {
+        log(`falha ao criar atalho: ${falha || erro.message}`);
+        return json(res, 500, { ok: false, erro: 'Não deu para criar o atalho.' });
+      }
+      const caminho = String(saida).trim().split(/\r?\n/).pop();
+      log(`atalho criado: ${caminho}`);
+      json(res, 200, { ok: true, caminho });
+    },
+  );
+}
+
 function handler(req, res) {
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname === '/__trilha') {
     res.writeHead(200, { 'Content-Type': 'text/plain' });
     return res.end('trilha-ok');
+  }
+  if (url.pathname === '/__trilha/atalho') {
+    if (req.method !== 'POST') return json(res, 405, { ok: false });
+    return criarAtalho(req, res);
   }
 
   let rel = decodeURIComponent(url.pathname);

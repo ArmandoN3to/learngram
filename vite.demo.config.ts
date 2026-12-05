@@ -14,6 +14,7 @@ const now = Date.now();
 const day = 86_400_000;
 const seed = {
   state: {
+    nome: 'Ana',
     apiId: 1,
     apiHash: 'demo',
     session: 'demo',

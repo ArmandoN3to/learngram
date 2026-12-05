@@ -2,7 +2,6 @@ import {
   ActionIcon,
   AppShell,
   Avatar,
-  Button,
   Container,
   Group,
   Menu,
@@ -11,13 +10,14 @@ import {
   useComputedColorScheme,
   useMantineColorScheme,
 } from '@mantine/core';
-import { IconLogout, IconMoon, IconSettings, IconSun, IconBooks } from '@tabler/icons-react';
+import { IconBrandTelegram, IconLogout, IconMoon, IconSettings, IconSun, IconBooks } from '@tabler/icons-react';
 import { Link, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { Logo } from './components/Logo';
 import { useApp } from './store';
 import { logout } from './lib/telegram';
 import { Library } from './pages/Library';
 import { Setup } from './pages/Setup';
+import { Boas } from './pages/Boas';
 import { CoursePage } from './pages/CoursePage';
 
 function ThemeToggle() {
@@ -39,53 +39,61 @@ function ThemeToggle() {
 }
 
 function AccountMenu() {
+  const nome = useApp((s) => s.nome) ?? '';
   const me = useApp((s) => s.me);
   const session = useApp((s) => s.session);
   const navigate = useNavigate();
-  if (!session || !me) {
-    return (
-      <Button component={Link} to="/configurar" size="sm">
-        Conectar Telegram
-      </Button>
-    );
-  }
+  const conectado = Boolean(session && me);
   return (
     <Menu position="bottom-end" width={240} shadow="lg">
       <Menu.Target>
-        <ActionIcon variant="subtle" color="gray" size="lg" radius="xl" aria-label="Conta">
-          <Avatar size={30} radius="xl" color="brand" name={me.name} />
+        <ActionIcon variant="subtle" color="gray" size="lg" radius="xl" aria-label={`Conta de ${nome}`}>
+          <Avatar size={30} radius="xl" color="brand" name={nome} />
         </ActionIcon>
       </Menu.Target>
       <Menu.Dropdown>
         <Menu.Label>
           <Text fz="sm" fw={600} c="bright" truncate>
-            {me.name}
+            {nome}
           </Text>
-          {me.username && <Text fz="xs">@{me.username}</Text>}
+          <Text fz="xs" truncate>
+            {conectado ? (me!.username ? `@${me!.username}` : me!.name) : 'Telegram não conectado'}
+          </Text>
         </Menu.Label>
         <Menu.Divider />
-        <Menu.Item leftSection={<IconBooks size={16} />} component={Link} to="/">
-          Meus cursos
-        </Menu.Item>
+        {conectado ? (
+          <Menu.Item leftSection={<IconBooks size={16} />} component={Link} to="/">
+            Meus cursos
+          </Menu.Item>
+        ) : (
+          <Menu.Item leftSection={<IconBrandTelegram size={16} />} component={Link} to="/configurar">
+            Conectar Telegram
+          </Menu.Item>
+        )}
         <Menu.Item leftSection={<IconSettings size={16} />} component={Link} to="/configurar">
           Configurações
         </Menu.Item>
-        <Menu.Item
-          color="red"
-          leftSection={<IconLogout size={16} />}
-          onClick={async () => {
-            await logout();
-            navigate('/');
-          }}
-        >
-          Desconectar
-        </Menu.Item>
+        {conectado && (
+          <Menu.Item
+            color="red"
+            leftSection={<IconLogout size={16} />}
+            onClick={async () => {
+              await logout();
+              navigate('/');
+            }}
+          >
+            Desconectar
+          </Menu.Item>
+        )}
       </Menu.Dropdown>
     </Menu>
   );
 }
 
 export function App() {
+  const nome = useApp((s) => s.nome);
+  // configuração inicial: antes de tudo, a pessoa diz o nome
+  if (!nome) return <Boas />;
   return (
     <AppShell header={{ height: 64 }} padding={0}>
       <AppShell.Header

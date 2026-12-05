@@ -13,4 +13,4 @@ $lnk.WorkingDirectory = $launcher
 $lnk.IconLocation = (Join-Path $launcher 'learngram.ico') + ',0'
 $lnk.Description = 'Learngram - seus cursos do Telegram'
 $lnk.Save()
-"Atalho criado em $desk\Learngram.lnk"
+Join-Path $desk 'Learngram.lnk'

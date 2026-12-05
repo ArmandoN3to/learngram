@@ -88,10 +88,18 @@ Algumas decisões guiaram o projeto:
 git clone https://github.com/ArmandoN3to/learngram.git
 cd learngram
 npm install
-npm run dev
+npm start
 ```
 
-Abra **http://localhost:5174** e clique em **Conectar meu Telegram**. O app mostra o mesmo passo a passo descrito em [Como gerar a chave do Telegram](#como-gerar-a-chave-do-telegram-api_id-e-api_hash).
+No Windows dá para pular o terminal: baixe o projeto e dê dois cliques em **`Learngram.cmd`**. Na primeira vez ele instala o que falta sozinho.
+
+O Learngram abre numa janela própria e começa pela **configuração inicial**:
+
+1. você diz o seu nome (ele aparece no menu da conta e dá para trocar em Configurações);
+2. no Windows, o app cria o atalho **Learngram** na sua área de trabalho. Das próximas vezes, é só abrir por ele;
+3. você conecta o Telegram: o app mostra o mesmo passo a passo descrito em [Como gerar a chave do Telegram](#como-gerar-a-chave-do-telegram-api_id-e-api_hash).
+
+Para mexer no código, use `npm run dev`, que abre em **http://localhost:5174** com recarga automática. Nesse modo o app não cria o atalho.
 
 > Use sempre o mesmo endereço e o mesmo navegador. A chave, a sessão e o progresso ficam guardados no navegador, separados por endereço. Em `localhost:5174` eles continuam lá na próxima vez. Em outro endereço ou em outro navegador, o app começa vazio.
 
@@ -116,10 +124,9 @@ O site precisa ser servido por **HTTPS** ou em `localhost`. Fora disso o navegad
 
 ### Atalho na área de trabalho (Windows)
 
-Para abrir o Learngram como um programa, numa janela própria e sem precisar de terminal:
+A configuração inicial já cria o atalho. O servidor local faz isso rodando `scripts\criar-atalho.ps1` e só aceita o pedido vindo da própria página do Learngram. Para criar ou refazer o atalho à mão:
 
 ```powershell
-npm install
 powershell -ExecutionPolicy Bypass -File scripts\criar-atalho.ps1
 ```
 
@@ -205,13 +212,14 @@ O streaming funciona assim:
 public/            logo, ícones, manifest e service worker do streaming
 src/
   components/      player, lista de aulas, cartões, modal de adicionar curso
-  pages/           biblioteca, configurar (passo a passo), página do curso
+  pages/           boas-vindas (nome e atalho), biblioteca, configurar, página do curso
   lib/             Telegram, streaming, organização das aulas
 scripts/
   demo/            dados de exemplo do modo demonstração
   gerar-icones.ps1 gera os ícones a partir do desenho do logo
   criar-atalho.ps1 cria o atalho na área de trabalho
 launcher/          servidor local e abertura em janela de app (Windows)
+Learngram.cmd      abre o app com dois cliques (instala na primeira vez)
 docs/prints/       imagens deste README
 ```
 

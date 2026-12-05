@@ -34,6 +34,8 @@ export interface Me {
 }
 
 interface State {
+  /** nome que a pessoa informou na configuração inicial */
+  nome?: string;
   apiId?: number;
   apiHash?: string;
   session?: string;
@@ -43,6 +45,7 @@ interface State {
   speed: number;
   autoplay: boolean;
 
+  setNome: (nome: string) => void;
   setCredentials: (apiId: number, apiHash: string) => void;
   setSession: (session: string | undefined, me?: Me) => void;
   addCourse: (c: Omit<Course, 'addedAt' | 'order' | 'nameSource' | 'sections'>) => void;
@@ -66,6 +69,7 @@ export const useApp = create<State>()(
       speed: 1,
       autoplay: true,
 
+      setNome: (nome) => set({ nome: nome.trim() }),
       setCredentials: (apiId, apiHash) => set({ apiId, apiHash }),
       setSession: (session, me) => set({ session, me }),
       addCourse: (c) =>
@@ -108,7 +112,7 @@ export const useApp = create<State>()(
       setSpeed: (speed) => set({ speed }),
       setAutoplay: (autoplay) => set({ autoplay }),
       resetAll: () =>
-        set({ apiId: undefined, apiHash: undefined, session: undefined, me: undefined, courses: [], progress: {} }),
+        set({ nome: undefined, apiId: undefined, apiHash: undefined, session: undefined, me: undefined, courses: [], progress: {} }),
     }),
     { name: 'trilha', version: 1 },
   ),

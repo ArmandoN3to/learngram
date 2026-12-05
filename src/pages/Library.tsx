@@ -84,7 +84,7 @@ function Welcome() {
 export function Library() {
   const session = useApp((s) => s.session);
   const courses = useApp((s) => s.courses);
-  const me = useApp((s) => s.me);
+  const nome = useApp((s) => s.nome) ?? '';
   const [params, setParams] = useSearchParams();
   const [adding, setAdding] = useState(false);
 
@@ -102,7 +102,7 @@ export function Library() {
       <Group justify="space-between" align="flex-end" mb={32}>
         <Box>
           <Text c="dimmed" fz="sm">
-            Olá, {me?.name.split(' ')[0]}
+            Olá, {nome.split(' ')[0]}
           </Text>
           <Title order={1} fz={32} style={{ letterSpacing: '-0.02em' }}>
             Meus cursos
