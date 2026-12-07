@@ -14,6 +14,8 @@ Lessons in order, modules, saved progress and materials next to each lesson. Eve
 ![MIT License](https://img.shields.io/badge/license-MIT-1F3B57)
 [![CI](https://github.com/ArmandoN3to/learngram/actions/workflows/ci.yml/badge.svg)](https://github.com/ArmandoN3to/learngram/actions/workflows/ci.yml)
 
+**[Open Learngram online →](https://learngram-nine.vercel.app)**
+
 [Português](README.md) · **English**
 
 </div>
@@ -68,6 +70,12 @@ A lot of people study through courses published in Telegram channels. The conten
 > Screenshots were taken in demo mode (`npm run demo`) with made-up courses.
 
 ## Running it
+
+### Online, nothing to install
+
+Open **https://learngram-nine.vercel.app** in a modern browser. Your key, session and progress stay in your browser only: the site has no backend and receives none of your data. In Chrome and Edge you can install it as an app from the install icon in the address bar.
+
+### Locally
 
 You need [Node.js](https://nodejs.org/) **20.19 or newer**, a modern browser and a Telegram account that already belongs to the course channels.
 

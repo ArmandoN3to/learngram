@@ -14,6 +14,8 @@ Aulas em ordem, módulos, progresso salvo e materiais ao lado de cada aula. Tudo
 ![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-1F3B57)
 [![CI](https://github.com/ArmandoN3to/learngram/actions/workflows/ci.yml/badge.svg)](https://github.com/ArmandoN3to/learngram/actions/workflows/ci.yml)
 
+**[Usar o Learngram online →](https://learngram-nine.vercel.app)**
+
 **Português** · [English](README.en.md)
 
 </div>
@@ -78,6 +80,12 @@ Algumas decisões guiaram o projeto:
 > Os prints foram feitos no modo demonstração (`npm run demo`), com cursos inventados.
 
 ## Como executar
+
+### Online, sem instalar nada
+
+Abra **https://learngram-nine.vercel.app** num navegador atual. A chave, a sessão e o progresso ficam só no seu navegador: o site não tem servidor e não recebe nenhum dado seu. No Chrome e no Edge dá para instalar como aplicativo pelo ícone de instalar na barra de endereço.
+
+Para rodar no seu computador, siga os passos abaixo.
 
 ### O que você precisa
 
