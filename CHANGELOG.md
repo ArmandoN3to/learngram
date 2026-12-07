@@ -1,0 +1,35 @@
+# Changelog
+
+As mudanças de cada versão ficam aqui. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/).
+
+## [0.1.0] - ainda não lançada
+
+Primeira versão pública.
+
+### O app
+
+- Biblioteca de cursos a partir dos canais e grupos do Telegram da própria conta.
+- Aulas em ordem de postagem ou pelos números do título ("Aula 2" antes de "Aula 10").
+- Módulos detectados automaticamente e materiais ligados à aula postada antes deles.
+- Progresso salvo: aulas concluídas, posição exata do vídeo e última aula vista.
+- Player com streaming direto do Telegram por service worker, velocidade de 0,75x a 2x, próxima aula automática e atalhos `Shift+N` e `Shift+P`.
+- Busca e filtros na lista de aulas.
+- Respeito a canais com "restringir salvamento de conteúdo".
+- Modo claro e escuro.
+- Modo demonstração (`npm run demo`), sem conta do Telegram.
+- Configuração inicial com o nome do usuário e o atalho na área de trabalho do Windows.
+
+### Segurança
+
+- Content-Security-Policy na versão gerada, para proteger a sessão do Telegram contra XSS.
+- O servidor local do atalho não serve arquivos fora de `dist/`.
+
+### O projeto
+
+- Testes da organização das aulas (`src/lib/outline.ts`) com Vitest.
+- CI no GitHub Actions: typecheck, lint, formatação, testes e build em cada PR.
+- ESLint e Prettier.
+- `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` e modelos de issue e de PR.
+- README em inglês (`README.en.md`).
+
+[0.1.0]: https://github.com/ArmandoN3to/learngram/releases/tag/v0.1.0

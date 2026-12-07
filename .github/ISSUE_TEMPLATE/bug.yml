@@ -1,0 +1,49 @@
+name: Problema
+description: Algo não funciona como deveria
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por avisar! **Nunca cole aqui o seu api_id, api_hash, a sessão ou prints com o seu número de telefone.**
+        Se o problema for uma falha de segurança, não abra uma issue: siga o [SECURITY.md](https://github.com/ArmandoN3to/learngram/blob/main/SECURITY.md).
+  - type: textarea
+    id: oque
+    attributes:
+      label: O que aconteceu?
+      description: Conte o que você fez, o que esperava e o que aconteceu.
+    validations:
+      required: true
+  - type: textarea
+    id: passos
+    attributes:
+      label: Como reproduzir
+      placeholder: |
+        1. Abri o curso ...
+        2. Cliquei em ...
+        3. Apareceu ...
+  - type: dropdown
+    id: como
+    attributes:
+      label: Como você abre o Learngram?
+      options:
+        - Atalho da área de trabalho (Windows)
+        - npm start
+        - npm run dev
+        - Modo demonstração (npm run demo)
+        - Versão publicada num site
+    validations:
+      required: true
+  - type: input
+    id: navegador
+    attributes:
+      label: Navegador e sistema
+      placeholder: 'Ex.: Edge 131 no Windows 11'
+    validations:
+      required: true
+  - type: textarea
+    id: console
+    attributes:
+      label: Erros no console (opcional)
+      description: Abra com F12 → Console e cole as linhas em vermelho, tirando qualquer dado pessoal.
+      render: text

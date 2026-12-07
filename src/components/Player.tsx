@@ -140,7 +140,10 @@ export function Player({ course, item, onEnded }: Props) {
       )}
 
       {(state === 'loading' || buffering) && state !== 'error' && (
-        <div className="player-overlay" style={{ background: state === 'loading' ? 'rgba(0,0,0,.6)' : 'transparent', pointerEvents: 'none' }}>
+        <div
+          className="player-overlay"
+          style={{ background: state === 'loading' ? 'rgba(0,0,0,.6)' : 'transparent', pointerEvents: 'none' }}
+        >
           <Loader color="white" />
           {state === 'loading' && sw !== false && (
             <Text fz="sm" c="gray.4">
@@ -167,7 +170,12 @@ export function Player({ course, item, onEnded }: Props) {
             <IconAlertTriangle />
           </ThemeIcon>
           <Text maw={420}>{error}</Text>
-          <Button variant="white" color="dark" leftSection={<IconRefresh size={16} />} onClick={() => setAttempt((a) => a + 1)}>
+          <Button
+            variant="white"
+            color="dark"
+            leftSection={<IconRefresh size={16} />}
+            onClick={() => setAttempt((a) => a + 1)}
+          >
             Tentar de novo
           </Button>
         </div>

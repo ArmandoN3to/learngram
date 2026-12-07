@@ -48,11 +48,32 @@ export interface ChannelInfo {
 }
 
 export const DEMO_CHANNELS: ChannelInfo[] = [
-  { id: '1001', kind: 'channel', title: 'Python do Zero ao Avançado', noforwards: false, broadcast: true, members: 18420 },
-  { id: '1002', kind: 'channel', title: 'Design de Interfaces na Prática', noforwards: false, broadcast: true, members: 6310 },
+  {
+    id: '1001',
+    kind: 'channel',
+    title: 'Python do Zero ao Avançado',
+    noforwards: false,
+    broadcast: true,
+    members: 18420,
+  },
+  {
+    id: '1002',
+    kind: 'channel',
+    title: 'Design de Interfaces na Prática',
+    noforwards: false,
+    broadcast: true,
+    members: 6310,
+  },
   { id: '1003', kind: 'channel', title: 'Inglês para Programadores', noforwards: true, broadcast: true, members: 9875 },
   { id: '1004', kind: 'channel', title: 'Excel Essencial', noforwards: false, broadcast: true, members: 4122 },
-  { id: '1005', kind: 'chat', title: 'Turma de Estudos — Algoritmos', noforwards: false, broadcast: false, members: 86 },
+  {
+    id: '1005',
+    kind: 'chat',
+    title: 'Turma de Estudos — Algoritmos',
+    noforwards: false,
+    broadcast: false,
+    members: 86,
+  },
 ];
 
 export async function listChannels(): Promise<ChannelInfo[]> {

@@ -1,0 +1,19 @@
+name: Ideia
+description: Sugira uma melhoria ou recurso novo
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problema
+    attributes:
+      label: Qual problema isso resolve?
+      description: 'Ex.: "Quando o curso tem aulas no YouTube, eu ..."'
+    validations:
+      required: true
+  - type: textarea
+    id: ideia
+    attributes:
+      label: Como você imagina a solução?
+  - type: textarea
+    id: alternativas
+    attributes:
+      label: Alternativas que você pensou (opcional)

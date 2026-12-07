@@ -43,7 +43,16 @@ import { useHotkeys } from '@mantine/hooks';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useApp, useProgress, type Course } from '../store';
 import { forgetCourseCache, useAvatar, useCourseItems } from '../lib/useCourse';
-import { canOpenInline, captionLine, extOf, fmtDate, fmtDuration, fmtSize, type Lesson, type Outline } from '../lib/outline';
+import {
+  canOpenInline,
+  captionLine,
+  extOf,
+  fmtDate,
+  fmtDuration,
+  fmtSize,
+  type Lesson,
+  type Outline,
+} from '../lib/outline';
 import { mediaKey, type Item } from '../lib/telegram';
 import { handleFileClick, streamUrl } from '../lib/stream';
 import { Player } from '../components/Player';
@@ -83,20 +92,32 @@ function CourseMenu({ course, sync }: { course: Course; sync: (full?: boolean) =
       </Menu.Target>
       <Menu.Dropdown>
         <Menu.Label>Ordem das aulas</Menu.Label>
-        <Menu.Item leftSection={check(course.order === 'postagem')} onClick={() => update(course.id, { order: 'postagem' })}>
+        <Menu.Item
+          leftSection={check(course.order === 'postagem')}
+          onClick={() => update(course.id, { order: 'postagem' })}
+        >
           Ordem em que foram postadas
         </Menu.Item>
-        <Menu.Item leftSection={check(course.order === 'numeros')} onClick={() => update(course.id, { order: 'numeros' })}>
+        <Menu.Item
+          leftSection={check(course.order === 'numeros')}
+          onClick={() => update(course.id, { order: 'numeros' })}
+        >
           Pelos números no título
           <Text fz="xs" c="dimmed">
             “Aula 2” antes de “Aula 10”
           </Text>
         </Menu.Item>
         <Menu.Label>Nome das aulas</Menu.Label>
-        <Menu.Item leftSection={check(course.nameSource === 'legenda')} onClick={() => update(course.id, { nameSource: 'legenda' })}>
+        <Menu.Item
+          leftSection={check(course.nameSource === 'legenda')}
+          onClick={() => update(course.id, { nameSource: 'legenda' })}
+        >
           Texto da mensagem
         </Menu.Item>
-        <Menu.Item leftSection={check(course.nameSource === 'arquivo')} onClick={() => update(course.id, { nameSource: 'arquivo' })}>
+        <Menu.Item
+          leftSection={check(course.nameSource === 'arquivo')}
+          onClick={() => update(course.id, { nameSource: 'arquivo' })}
+        >
           Nome original do arquivo
         </Menu.Item>
         <Menu.Divider />
@@ -205,7 +226,13 @@ function LessonView({
       <Group justify="space-between" gap="sm">
         <Group gap="xs">
           <Tooltip label="Aula anterior (Shift+P)">
-            <ActionIcon variant="default" size="lg" disabled={!prev} onClick={() => prev && onGo(prev.item.id)} aria-label="Aula anterior">
+            <ActionIcon
+              variant="default"
+              size="lg"
+              disabled={!prev}
+              onClick={() => prev && onGo(prev.item.id)}
+              aria-label="Aula anterior"
+            >
               <IconChevronLeft size={18} />
             </ActionIcon>
           </Tooltip>
@@ -221,7 +248,13 @@ function LessonView({
             {done ? 'Concluída' : next ? 'Concluir e ir para a próxima' : 'Marcar como concluída'}
           </Button>
           <Tooltip label="Próxima aula (Shift+N)">
-            <ActionIcon variant="default" size="lg" disabled={!next} onClick={() => next && onGo(next.item.id)} aria-label="Próxima aula">
+            <ActionIcon
+              variant="default"
+              size="lg"
+              disabled={!next}
+              onClick={() => next && onGo(next.item.id)}
+              aria-label="Próxima aula"
+            >
               <IconChevronRight size={18} />
             </ActionIcon>
           </Tooltip>
@@ -236,13 +269,21 @@ function LessonView({
             <Menu.Dropdown>
               <Menu.Label>Velocidade</Menu.Label>
               {SPEEDS.map((s) => (
-                <Menu.Item key={s} onClick={() => setSpeed(s)} leftSection={s === speed ? <IconCheck size={14} /> : <Box w={14} />}>
+                <Menu.Item
+                  key={s}
+                  onClick={() => setSpeed(s)}
+                  leftSection={s === speed ? <IconCheck size={14} /> : <Box w={14} />}
+                >
                   {String(s).replace('.', ',')}x
                 </Menu.Item>
               ))}
             </Menu.Dropdown>
           </Menu>
-          <Switch label="Próxima automática" checked={autoplay} onChange={(e) => setAutoplay(e.currentTarget.checked)} />
+          <Switch
+            label="Próxima automática"
+            checked={autoplay}
+            onChange={(e) => setAutoplay(e.currentTarget.checked)}
+          />
           {!course.noforwards && (
             <Tooltip label="Baixar esta aula">
               <ActionIcon
@@ -250,7 +291,12 @@ function LessonView({
                 href={streamUrl(mediaKey(course.id, lesson.item.id), { download: fileName(lesson.item, lesson.title) })}
                 download={fileName(lesson.item, lesson.title)}
                 onClick={(e: React.MouseEvent) =>
-                  handleFileClick(e, mediaKey(course.id, lesson.item.id), fileName(lesson.item, lesson.title), 'download')
+                  handleFileClick(
+                    e,
+                    mediaKey(course.id, lesson.item.id),
+                    fileName(lesson.item, lesson.title),
+                    'download',
+                  )
                 }
                 variant="subtle"
                 color="gray"
@@ -305,7 +351,9 @@ function FileView({ course, item, title }: { course: Course; item: Item; title: 
           {title}
         </Title>
         <Text c="dimmed" fz="sm">
-          {[extOf(item).toUpperCase(), fmtSize(item.size), `postado em ${fmtDate(item.date)}`].filter(Boolean).join(' · ')}
+          {[extOf(item).toUpperCase(), fmtSize(item.size), `postado em ${fmtDate(item.date)}`]
+            .filter(Boolean)
+            .join(' · ')}
         </Text>
         {course.noforwards ? (
           <Alert color="yellow" variant="light" icon={<IconLock size={18} />}>
@@ -391,7 +439,14 @@ export function CoursePage() {
     <Group justify="space-between" mb="lg" wrap="nowrap" gap="sm">
       <Group gap="sm" wrap="nowrap" style={{ minWidth: 0 }}>
         <Tooltip label="Meus cursos">
-          <ActionIcon component={Link} to="/" variant="subtle" color="gray" size="lg" aria-label="Voltar para meus cursos">
+          <ActionIcon
+            component={Link}
+            to="/"
+            variant="subtle"
+            color="gray"
+            size="lg"
+            aria-label="Voltar para meus cursos"
+          >
             <IconArrowLeft size={20} />
           </ActionIcon>
         </Tooltip>

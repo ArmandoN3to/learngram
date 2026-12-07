@@ -12,6 +12,9 @@ Aulas em ordem, módulos, progresso salvo e materiais ao lado de cada aula. Tudo
 ![Mantine 9](https://img.shields.io/badge/Mantine-9-1F3B57?logo=mantine&logoColor=9FB7C9)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-1F3B57?logo=typescript&logoColor=9FB7C9)
 ![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-1F3B57)
+[![CI](https://github.com/ArmandoN3to/learngram/actions/workflows/ci.yml/badge.svg)](https://github.com/ArmandoN3to/learngram/actions/workflows/ci.yml)
+
+**Português** · [English](README.en.md)
 
 </div>
 
@@ -196,6 +199,7 @@ Isso é comum no my.telegram.org. Tente, nesta ordem:
 | Cache das mensagens e das fotos dos canais | IndexedDB (`idb-keyval`) |
 | Tema e paleta de cores | `src/theme.ts`, `src/app.css`, [`PALETA.md`](PALETA.md) |
 | Modo demonstração | `vite.demo.config.ts`, `scripts/demo/` |
+| Testes | `src/lib/outline.test.ts` (Vitest) |
 | Atalho do Windows | `launcher/`, `scripts/criar-atalho.ps1` |
 
 O streaming funciona assim:
@@ -225,7 +229,16 @@ docs/prints/       imagens deste README
 
 ## Contribuindo
 
-Sugestões e correções são bem-vindas. Abra uma *issue* contando o problema ou a ideia, ou mande um *pull request*. Para testar mudanças visuais sem conta do Telegram, use `npm run demo`.
+Sugestões e correções são bem-vindas. O [guia de contribuição](CONTRIBUTING.md) explica como rodar o projeto, onde mexer em cada coisa e o que o CI confere. Para começar, veja as [issues marcadas como `good first issue`](https://github.com/ArmandoN3to/learngram/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
+
+```bash
+npm run demo        # app com cursos de exemplo, sem Telegram
+npm test            # testes
+npm run lint        # ESLint
+npm run typecheck   # tipos do TypeScript
+```
+
+Achou uma falha de segurança? Não abra uma issue: siga o [SECURITY.md](SECURITY.md). O histórico de versões está no [CHANGELOG.md](CHANGELOG.md).
 
 ## Aviso
 
