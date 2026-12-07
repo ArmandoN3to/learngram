@@ -45,8 +45,8 @@ function PrivacyNote() {
   return (
     <Alert variant="light" color="gray" icon={<IconShieldLock size={18} />} radius="lg">
       <Text fz="sm">
-        O Learngram não tem servidor. Sua chave, sua sessão e seu progresso ficam guardados <b>só neste navegador</b>, e o
-        navegador fala direto com o Telegram. A sessão dá acesso à sua conta: não use o Learngram em computador
+        O Learngram não tem servidor. Sua chave, sua sessão e seu progresso ficam guardados <b>só neste navegador</b>, e
+        o navegador fala direto com o Telegram. A sessão dá acesso à sua conta: não use o Learngram em computador
         compartilhado.
       </Text>
     </Alert>
@@ -57,8 +57,8 @@ function StepCreateKey({ onNext }: { onNext: () => void }) {
   return (
     <Stack gap="lg">
       <Text c="dimmed">
-        Para o Learngram conversar com o Telegram por você, ele precisa de uma chave de desenvolvedor sua. É grátis e leva
-        uns 2 minutos.
+        Para o Learngram conversar com o Telegram por você, ele precisa de uma chave de desenvolvedor sua. É grátis e
+        leva uns 2 minutos.
       </Text>
       <List type="ordered" spacing="md" size="sm">
         <List.Item>
@@ -66,8 +66,8 @@ function StepCreateKey({ onNext }: { onNext: () => void }) {
           <Anchor href="https://my.telegram.org/auth" target="_blank" rel="noreferrer">
             my.telegram.org <IconExternalLink size={13} style={{ verticalAlign: -2 }} />
           </Anchor>{' '}
-          e entre com o seu número com DDI (ex.: <Code>+5511912345678</Code>). O código chega{' '}
-          <b>no app do Telegram</b>, não por SMS.
+          e entre com o seu número com DDI (ex.: <Code>+5511912345678</Code>). O código chega <b>no app do Telegram</b>,
+          não por SMS.
         </List.Item>
         <List.Item>
           Clique em <b>API development tools</b>.

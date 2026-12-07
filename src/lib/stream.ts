@@ -78,7 +78,11 @@ export function streamUrl(key: string, opts?: { download?: string; inline?: stri
 
 // ---------- modo alternativo (sem service worker) ----------
 
-export async function fetchWhole(key: string, onProgress?: (done: number, total: number) => void, signal?: AbortSignal) {
+export async function fetchWhole(
+  key: string,
+  onProgress?: (done: number, total: number) => void,
+  signal?: AbortSignal,
+) {
   const parts: Uint8Array[] = [];
   let offset = 0;
   let total = Infinity;
@@ -105,9 +109,22 @@ export function handleFileClick(e: React.MouseEvent, key: string, name: string, 
   e.preventDefault();
   const win = mode === 'inline' ? window.open('', '_blank') : null;
   const id = `dl-${key}`;
-  notifications.show({ id, loading: true, title: name, message: 'Baixando do Telegram… 0%', autoClose: false, withCloseButton: false });
+  notifications.show({
+    id,
+    loading: true,
+    title: name,
+    message: 'Baixando do Telegram… 0%',
+    autoClose: false,
+    withCloseButton: false,
+  });
   fetchWhole(key, (d, t) =>
-    notifications.update({ id, loading: true, title: name, message: `Baixando do Telegram… ${Math.round((d / t) * 100)}%`, autoClose: false }),
+    notifications.update({
+      id,
+      loading: true,
+      title: name,
+      message: `Baixando do Telegram… ${Math.round((d / t) * 100)}%`,
+      autoClose: false,
+    }),
   )
     .then((blob) => {
       const url = URL.createObjectURL(blob);
@@ -123,6 +140,13 @@ export function handleFileClick(e: React.MouseEvent, key: string, name: string, 
     })
     .catch(async (err) => {
       win?.close();
-      notifications.update({ id, loading: false, color: 'red', title: name, message: await friendlyError(err), autoClose: 6000 });
+      notifications.update({
+        id,
+        loading: false,
+        color: 'red',
+        title: name,
+        message: await friendlyError(err),
+        autoClose: 6000,
+      });
     });
 }

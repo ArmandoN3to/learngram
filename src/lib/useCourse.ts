@@ -61,7 +61,8 @@ export function useCourseItems(course: Course | undefined) {
   useEffect(() => {
     if (!outline || !course) return;
     const stats = { lessons: outline.lessons.length, files: outline.files.length };
-    if (course.stats?.lessons !== stats.lessons || course.stats?.files !== stats.files) updateCourse(course.id, { stats });
+    if (course.stats?.lessons !== stats.lessons || course.stats?.files !== stats.files)
+      updateCourse(course.id, { stats });
   }, [outline, course, updateCourse]);
 
   return { items, outline, progress, error, syncing, sync };

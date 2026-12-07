@@ -22,8 +22,11 @@ export function fileIcon(item: Item) {
   if (['zip', 'rar', '7z', 'tar', 'gz'].includes(ext)) return { Icon: IconFileZip, color: 'yellow' };
   if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'].includes(ext)) return { Icon: IconPhoto, color: 'teal' };
   if (['xls', 'xlsx', 'csv', 'ods'].includes(ext)) return { Icon: IconFileSpreadsheet, color: 'green' };
-  if (['doc', 'docx', 'txt', 'md', 'odt', 'rtf', 'ppt', 'pptx'].includes(ext)) return { Icon: IconFileText, color: 'blue' };
-  if (['py', 'js', 'ts', 'java', 'c', 'cpp', 'h', 'cs', 'go', 'rs', 'html', 'css', 'json', 'ipynb', 'sql'].includes(ext))
+  if (['doc', 'docx', 'txt', 'md', 'odt', 'rtf', 'ppt', 'pptx'].includes(ext))
+    return { Icon: IconFileText, color: 'blue' };
+  if (
+    ['py', 'js', 'ts', 'java', 'c', 'cpp', 'h', 'cs', 'go', 'rs', 'html', 'css', 'json', 'ipynb', 'sql'].includes(ext)
+  )
     return { Icon: IconCode, color: 'grape' };
   return { Icon: IconFile, color: 'gray' };
 }

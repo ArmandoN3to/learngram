@@ -63,7 +63,8 @@ function waitText(s: number) {
 
 /** Converte os erros do Telegram em frases que a pessoa entende. */
 export function friendlyError(e: unknown): string {
-  if (e instanceof errors.FloodWaitError) return `O Telegram pediu para esperar ${waitText(e.seconds)} antes de tentar de novo.`;
+  if (e instanceof errors.FloodWaitError)
+    return `O Telegram pediu para esperar ${waitText(e.seconds)} antes de tentar de novo.`;
   const err = e as { errorMessage?: string; message?: string };
   const code = err?.errorMessage || err?.message || String(e);
   const map: Record<string, string> = {
@@ -88,7 +89,8 @@ export function friendlyError(e: unknown): string {
     'Password is empty': 'Digite a senha.',
   };
   if (map[code]) return map[code];
-  if (/Not connected|WebSocket|websocket/i.test(code)) return 'Sem conexão com o Telegram. Verifique sua internet e tente de novo.';
+  if (/Not connected|WebSocket|websocket/i.test(code))
+    return 'Sem conexão com o Telegram. Verifique sua internet e tente de novo.';
   return code;
 }
 
@@ -386,8 +388,7 @@ async function resolveRef(key: string): Promise<MediaRef> {
   const d = m.media.document;
   const info = utils.getFileInfo(m.media);
   const fn = d.attributes.find((a) => a instanceof Api.DocumentAttributeFilename) as
-    | Api.DocumentAttributeFilename
-    | undefined;
+    Api.DocumentAttributeFilename | undefined;
   return {
     location: info.location,
     dcId: info.dcId ?? d.dcId,

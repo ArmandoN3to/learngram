@@ -92,7 +92,12 @@ export function LessonList({ course, outline, progress, activeId }: Props) {
           />
         )}
       </Stack>
-      <ScrollArea h={desktop ? 'calc(100vh - 330px)' : undefined} mah={desktop ? undefined : '60vh'} viewportRef={viewport} type="auto">
+      <ScrollArea
+        h={desktop ? 'calc(100vh - 330px)' : undefined}
+        mah={desktop ? undefined : '60vh'}
+        viewportRef={viewport}
+        type="auto"
+      >
         <Stack gap={2} p="xs" pt={0}>
           {entries.length === 0 && (
             <Text ta="center" c="dimmed" fz="sm" py="xl">
@@ -102,7 +107,17 @@ export function LessonList({ course, outline, progress, activeId }: Props) {
           {entries.map((e) => {
             if (e.type === 'section') {
               return (
-                <Text key={`s${e.id}`} fz={11} fw={700} tt="uppercase" c="dimmed" px="sm" pt="md" pb={4} style={{ letterSpacing: '0.06em' }}>
+                <Text
+                  key={`s${e.id}`}
+                  fz={11}
+                  fw={700}
+                  tt="uppercase"
+                  c="dimmed"
+                  px="sm"
+                  pt="md"
+                  pb={4}
+                  style={{ letterSpacing: '0.06em' }}
+                >
                   {e.title}
                 </Text>
               );

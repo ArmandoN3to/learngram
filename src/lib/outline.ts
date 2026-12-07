@@ -46,7 +46,10 @@ export function captionLine(text: string) {
 
 export function fileBase(item: Item) {
   if (!item.fileName) return '';
-  return item.fileName.replace(/\.[^.]{1,6}$/, '').replace(/[_]+/g, ' ').trim();
+  return item.fileName
+    .replace(/\.[^.]{1,6}$/, '')
+    .replace(/[_]+/g, ' ')
+    .trim();
 }
 
 export function itemTitle(item: Item, source: Course['nameSource']) {
@@ -140,7 +143,9 @@ export function fmtDuration(s?: number) {
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
   const sec = Math.floor(s % 60);
-  return h ? `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}` : `${m}:${String(sec).padStart(2, '0')}`;
+  return h
+    ? `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`
+    : `${m}:${String(sec).padStart(2, '0')}`;
 }
 
 export function fmtTotal(s: number) {

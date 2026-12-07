@@ -126,12 +126,19 @@ export const useApp = create<State>()(
       setSpeed: (speed) => set({ speed }),
       setAutoplay: (autoplay) => set({ autoplay }),
       resetAll: () =>
-        set({ nome: undefined, apiId: undefined, apiHash: undefined, session: undefined, me: undefined, courses: [], progress: {} }),
+        set({
+          nome: undefined,
+          apiId: undefined,
+          apiHash: undefined,
+          session: undefined,
+          me: undefined,
+          courses: [],
+          progress: {},
+        }),
     }),
     { name: STORAGE_KEY, version: 1 },
   ),
 );
 
-export const useProgress = (courseId: string) =>
-  useApp((s) => s.progress[courseId]) ?? EMPTY;
+export const useProgress = (courseId: string) => useApp((s) => s.progress[courseId]) ?? EMPTY;
 const EMPTY: Progress = { done: {}, pos: {} };
