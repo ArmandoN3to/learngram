@@ -52,7 +52,7 @@ A lot of people study through courses published in Telegram channels. The conten
 - **Automatic modules**: short messages like "MODULE 2 — DATA STRUCTURES" become section headers.
 - **Materials attached to lessons**: a file posted right after a lesson shows up as that lesson's material.
 - **Saved progress**: completed lessons, exact video position and last lesson watched.
-- **Full player**: streams straight from Telegram without waiting for the download, 0.75x–2x speed, autoplay next, `Shift+N` / `Shift+P` shortcuts.
+- **Full player**: streams straight from Telegram without waiting for the download, 0.75x–2x speed, autoplay next, `Shift+N` / `Shift+P` to navigate, and `Shift+C` to toggle completion without leaving the lesson.
 - **Search and filters** in the lesson list.
 - **Respects protected content**: in channels with "restrict saving content", you can watch but the download buttons are hidden, like in the official apps.
 - **Light and dark mode.**

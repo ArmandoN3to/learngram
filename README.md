@@ -58,7 +58,7 @@ Algumas decisões guiaram o projeto:
   - toca direto do Telegram, sem esperar o download;
   - velocidade de 0,75x a 2x;
   - passa sozinho para a próxima aula;
-  - atalhos `Shift+N` (próxima aula) e `Shift+P` (aula anterior).
+  - atalhos `Shift+N` (próxima aula), `Shift+P` (aula anterior) e `Shift+C` (alternar conclusão sem mudar de aula).
 - **Busca e filtros**: procure uma aula pelo nome e filtre entre tudo, só aulas ou só arquivos.
 - **Respeita conteúdo protegido**: em canais com "restringir salvamento de conteúdo", dá para assistir, mas os botões de baixar não aparecem, como nos apps oficiais.
 - **Modo claro e escuro.**
