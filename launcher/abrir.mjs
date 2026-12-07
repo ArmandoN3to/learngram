@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const APP = join(HERE, '..');
-const PORT = Number(process.env.TRILHA_PORT || 5174);
+const PORT = Number(process.env.LEARNGRAM_PORT || 5174);
 const APP_URL = `http://localhost:${PORT}/`;
 const LOG = join(HERE, 'servidor.log');
 
@@ -26,7 +26,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function serverUp() {
   try {
-    const r = await fetch(`http://127.0.0.1:${PORT}/__trilha`, { signal: AbortSignal.timeout(800) });
+    const r = await fetch(`http://127.0.0.1:${PORT}/__learngram`, { signal: AbortSignal.timeout(800) });
     return r.ok;
   } catch {
     return false;

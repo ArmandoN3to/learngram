@@ -39,6 +39,7 @@ import { useNavigate } from 'react-router-dom';
 import { clear } from 'idb-keyval';
 import { useApp } from '../store';
 import { LoginFlow, friendlyError, logout, testCredentials } from '../lib/telegram';
+import { NOME_MAX } from './Boas';
 
 function PrivacyNote() {
   return (
@@ -318,6 +319,41 @@ function StepLogin({ apiId, apiHash, onBack }: { apiId: number; apiHash: string;
   );
 }
 
+function Perfil() {
+  const salvo = useApp((s) => s.nome) ?? '';
+  const setNome = useApp((s) => s.setNome);
+  const [nome, setValor] = useState(salvo);
+  useEffect(() => setValor(salvo), [salvo]);
+  const ok = nome.trim().length > 0 && nome.trim() !== salvo;
+
+  const salvar = () => {
+    if (!ok) return;
+    setNome(nome);
+    notifications.show({ color: 'green', icon: <IconCheck size={18} />, message: 'Nome atualizado.' });
+  };
+
+  return (
+    <Card padding="lg">
+      <Group wrap="nowrap" align="flex-end">
+        <Avatar size={52} radius="xl" color="brand" name={nome.trim() || salvo} />
+        <TextInput
+          label="Seu nome"
+          description="Aparece no menu da sua conta e na saudação."
+          style={{ flex: 1 }}
+          maxLength={NOME_MAX}
+          value={nome}
+          onChange={(e) => setValor(e.currentTarget.value)}
+          onKeyDown={(e) => e.key === 'Enter' && salvar()}
+          error={nome.trim() ? undefined : 'Digite um nome.'}
+        />
+        <Button disabled={!ok} onClick={salvar}>
+          Salvar
+        </Button>
+      </Group>
+    </Card>
+  );
+}
+
 function Connected() {
   const me = useApp((s) => s.me)!;
   const apiId = useApp((s) => s.apiId);
@@ -443,6 +479,8 @@ export function Setup() {
           </Text>
         </Box>
 
+        {session && <Perfil />}
+
         {session ? (
           <Connected />
         ) : (
@@ -472,6 +510,8 @@ export function Setup() {
             </Stepper>
           </Card>
         )}
+
+        {!session && <Perfil />}
 
         <PrivacyNote />
       </Stack>

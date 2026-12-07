@@ -34,6 +34,8 @@ export interface Me {
 }
 
 interface State {
+  /** nome que a pessoa informou na configuração inicial */
+  nome?: string;
   apiId?: number;
   apiHash?: string;
   session?: string;
@@ -43,6 +45,7 @@ interface State {
   speed: number;
   autoplay: boolean;
 
+  setNome: (nome: string) => void;
   setCredentials: (apiId: number, apiHash: string) => void;
   setSession: (session: string | undefined, me?: Me) => void;
   addCourse: (c: Omit<Course, 'addedAt' | 'order' | 'nameSource' | 'sections'>) => void;
@@ -58,6 +61,20 @@ interface State {
 
 const emptyProgress = (): Progress => ({ done: {}, pos: {} });
 
+/** Chave do estado salvo no localStorage. */
+export const STORAGE_KEY = 'learngram';
+
+// O projeto se chamava "trilha": traz os dados salvos com o nome antigo antes de ler o estado.
+try {
+  const antigo = localStorage.getItem('trilha');
+  if (antigo !== null) {
+    if (localStorage.getItem(STORAGE_KEY) === null) localStorage.setItem(STORAGE_KEY, antigo);
+    localStorage.removeItem('trilha');
+  }
+} catch {
+  /* sem localStorage: nada a migrar */
+}
+
 export const useApp = create<State>()(
   persist(
     (set) => ({
@@ -66,6 +83,7 @@ export const useApp = create<State>()(
       speed: 1,
       autoplay: true,
 
+      setNome: (nome) => set({ nome: nome.trim() }),
       setCredentials: (apiId, apiHash) => set({ apiId, apiHash }),
       setSession: (session, me) => set({ session, me }),
       addCourse: (c) =>
@@ -108,9 +126,9 @@ export const useApp = create<State>()(
       setSpeed: (speed) => set({ speed }),
       setAutoplay: (autoplay) => set({ autoplay }),
       resetAll: () =>
-        set({ apiId: undefined, apiHash: undefined, session: undefined, me: undefined, courses: [], progress: {} }),
+        set({ nome: undefined, apiId: undefined, apiHash: undefined, session: undefined, me: undefined, courses: [], progress: {} }),
     }),
-    { name: 'trilha', version: 1 },
+    { name: STORAGE_KEY, version: 1 },
   ),
 );
 

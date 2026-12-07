@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Badge, Box, Button, Card, Container, Group, SimpleGrid, Stack, Text, ThemeIcon, Title } from '@mantine/core';
 import {
   IconCheckbox,
@@ -13,7 +13,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useApp } from '../store';
 import { LogoMark } from '../components/Logo';
 import { CourseCard } from '../components/CourseCard';
-import { AddCourseModal } from '../components/AddCourseModal';
+// O modal fala com o Telegram: só carrega quando a pessoa abre.
+const AddCourseModal = lazy(() => import('../components/AddCourseModal').then((m) => ({ default: m.AddCourseModal })));
 
 const features = [
   {
@@ -84,9 +85,12 @@ function Welcome() {
 export function Library() {
   const session = useApp((s) => s.session);
   const courses = useApp((s) => s.courses);
-  const me = useApp((s) => s.me);
+  const nome = useApp((s) => s.nome) ?? '';
   const [params, setParams] = useSearchParams();
   const [adding, setAdding] = useState(false);
+  // Depois da primeira abertura o modal fica montado, para a animação de fechar funcionar.
+  const [modalCarregado, setModalCarregado] = useState(false);
+  if (adding && !modalCarregado) setModalCarregado(true);
 
   useEffect(() => {
     if (params.get('adicionar') && session) {
@@ -102,7 +106,7 @@ export function Library() {
       <Group justify="space-between" align="flex-end" mb={32}>
         <Box>
           <Text c="dimmed" fz="sm">
-            Olá, {me?.name.split(' ')[0]}
+            Olá, {nome.split(' ')[0]}
           </Text>
           <Title order={1} fz={32} style={{ letterSpacing: '-0.02em' }}>
             Meus cursos
@@ -136,7 +140,11 @@ export function Library() {
         </SimpleGrid>
       )}
 
-      <AddCourseModal opened={adding} onClose={() => setAdding(false)} />
+      {modalCarregado && (
+        <Suspense fallback={null}>
+          <AddCourseModal opened={adding} onClose={() => setAdding(false)} />
+        </Suspense>
+      )}
     </Container>
   );
 }
