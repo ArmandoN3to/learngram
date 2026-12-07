@@ -2,7 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { del, get, set } from 'idb-keyval';
 import { useApp, type Course } from '../store';
 import { buildOutline } from './outline';
-import { fetchAvatar, fetchItems, friendlyError, type Item } from './telegram';
+import type { Item } from './telegram';
+
+/** Carregado sob demanda: a biblioteca abre (com o cache) antes do GramJS chegar. */
+const telegram = () => import('./telegram');
 
 const itemsKey = (id: string) => `items:${id}`;
 const avatarKey = (id: string) => `avatar:${id}`;
@@ -31,12 +34,13 @@ export function useCourseItems(course: Course | undefined) {
         if (cached) setItems(cached);
         const minId = cached?.length ? Math.max(...cached.map((i) => i.id)) : 0;
         if (!cached) setProgress({ done: 0, total: 1 });
+        const { fetchItems } = await telegram();
         const fresh = await fetchItems(course, minId, (done, total) => !cached && setProgress({ done, total }));
         const all = [...(cached ?? []), ...fresh];
         setItems(all);
         await set(itemsKey(course.id), all);
       } catch (e) {
-        setError(friendlyError(e));
+        setError((await telegram()).friendlyError(e));
       } finally {
         running.current = false;
         setSyncing(false);
@@ -75,7 +79,7 @@ export function useAvatar(course: Course | undefined) {
       let url = (await get(avatarKey(course.id))) as string | null | undefined;
       if (url === undefined) {
         try {
-          url = await fetchAvatar(course);
+          url = await (await telegram()).fetchAvatar(course);
           await set(avatarKey(course.id), url);
         } catch {
           url = null; // tenta de novo na próxima visita

@@ -45,7 +45,7 @@ const demo: Plugin = {
     return null;
   },
   transformIndexHtml(html) {
-    const script = `<script>if(!localStorage.getItem('trilha'))localStorage.setItem('trilha',${JSON.stringify(JSON.stringify(seed))});</script>`;
+    const script = `<script>if(!localStorage.getItem('learngram'))localStorage.setItem('learngram',${JSON.stringify(JSON.stringify(seed))});</script>`;
     return html.replace('<title>Learngram</title>', '<title>Learngram (demonstração)</title>' + script);
   },
 };

@@ -4,8 +4,14 @@
  * arquivo inteiro para a memória antes de tocar/salvar.
  */
 import { notifications } from '@mantine/notifications';
-import { friendlyError, readRange } from './telegram';
+import type { readRange as ReadRange } from './telegram';
 
+/** O GramJS é pesado: só carrega na primeira vez que um vídeo ou arquivo pede bytes. */
+const telegram = () => import('./telegram');
+const readRange: typeof ReadRange = async (...args) => (await telegram()).readRange(...args);
+const friendlyError = async (e: unknown) => (await telegram()).friendlyError(e);
+
+const SW_RELOAD = 'learngram-sw-reload';
 let installed = false;
 
 export function installStreamBridge() {
@@ -21,7 +27,7 @@ export function installStreamBridge() {
       const buf = r.bytes.buffer as ArrayBuffer;
       reply({ bytes: buf, total: r.total, mime: r.mime }, [buf]);
     } catch (err) {
-      reply({ error: friendlyError(err) });
+      reply({ error: await friendlyError(err) });
     }
   });
 }
@@ -44,12 +50,12 @@ export function ensureServiceWorker(): Promise<boolean> {
         ]);
       }
       if (navigator.serviceWorker.controller) {
-        sessionStorage.removeItem('trilha-sw-reload');
+        sessionStorage.removeItem(SW_RELOAD);
         return true;
       }
       // Recarregamento forçado (Ctrl+Shift+R) desliga o worker nesta aba: recarrega uma vez.
-      if (!sessionStorage.getItem('trilha-sw-reload')) {
-        sessionStorage.setItem('trilha-sw-reload', '1');
+      if (!sessionStorage.getItem(SW_RELOAD)) {
+        sessionStorage.setItem(SW_RELOAD, '1');
         location.reload();
       }
       return false;
@@ -115,8 +121,8 @@ export function handleFileClick(e: React.MouseEvent, key: string, name: string, 
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
       notifications.update({ id, loading: false, color: 'green', title: name, message: 'Pronto.', autoClose: 3000 });
     })
-    .catch((err) => {
+    .catch(async (err) => {
       win?.close();
-      notifications.update({ id, loading: false, color: 'red', title: name, message: friendlyError(err), autoClose: 6000 });
+      notifications.update({ id, loading: false, color: 'red', title: name, message: await friendlyError(err), autoClose: 6000 });
     });
 }

@@ -6,12 +6,12 @@
 import { createServer } from 'node:http';
 import { execFile } from 'node:child_process';
 import { createReadStream, existsSync, statSync, appendFileSync } from 'node:fs';
-import { extname, join, normalize, dirname } from 'node:path';
+import { extname, join, normalize, dirname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', 'dist');
-const PORT = Number(process.env.TRILHA_PORT || 5174);
+const PORT = Number(process.env.LEARNGRAM_PORT || 5174);
 const LOG = join(HERE, 'servidor.log');
 
 const TYPES = {
@@ -72,11 +72,11 @@ function criarAtalho(req, res) {
 
 function handler(req, res) {
   const url = new URL(req.url, 'http://localhost');
-  if (url.pathname === '/__trilha') {
+  if (url.pathname === '/__learngram') {
     res.writeHead(200, { 'Content-Type': 'text/plain' });
-    return res.end('trilha-ok');
+    return res.end('learngram-ok');
   }
-  if (url.pathname === '/__trilha/atalho') {
+  if (url.pathname === '/__learngram/atalho') {
     if (req.method !== 'POST') return json(res, 405, { ok: false });
     return criarAtalho(req, res);
   }
@@ -84,7 +84,8 @@ function handler(req, res) {
   let rel = decodeURIComponent(url.pathname);
   if (rel.endsWith('/')) rel += 'index.html';
   const file = normalize(join(ROOT, rel));
-  if (!file.startsWith(ROOT)) {
+  // Com o separador no fim, uma pasta vizinha como "dist2" não passa por dentro de dist/.
+  if (file !== ROOT && !file.startsWith(ROOT + sep)) {
     res.writeHead(403);
     return res.end();
   }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Badge, Box, Button, Card, Container, Group, SimpleGrid, Stack, Text, ThemeIcon, Title } from '@mantine/core';
 import {
   IconCheckbox,
@@ -13,7 +13,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useApp } from '../store';
 import { LogoMark } from '../components/Logo';
 import { CourseCard } from '../components/CourseCard';
-import { AddCourseModal } from '../components/AddCourseModal';
+// O modal fala com o Telegram: só carrega quando a pessoa abre.
+const AddCourseModal = lazy(() => import('../components/AddCourseModal').then((m) => ({ default: m.AddCourseModal })));
 
 const features = [
   {
@@ -87,6 +88,9 @@ export function Library() {
   const nome = useApp((s) => s.nome) ?? '';
   const [params, setParams] = useSearchParams();
   const [adding, setAdding] = useState(false);
+  // Depois da primeira abertura o modal fica montado, para a animação de fechar funcionar.
+  const [modalCarregado, setModalCarregado] = useState(false);
+  if (adding && !modalCarregado) setModalCarregado(true);
 
   useEffect(() => {
     if (params.get('adicionar') && session) {
@@ -136,7 +140,11 @@ export function Library() {
         </SimpleGrid>
       )}
 
-      <AddCourseModal opened={adding} onClose={() => setAdding(false)} />
+      {modalCarregado && (
+        <Suspense fallback={null}>
+          <AddCourseModal opened={adding} onClose={() => setAdding(false)} />
+        </Suspense>
+      )}
     </Container>
   );
 }

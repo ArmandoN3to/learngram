@@ -61,6 +61,20 @@ interface State {
 
 const emptyProgress = (): Progress => ({ done: {}, pos: {} });
 
+/** Chave do estado salvo no localStorage. */
+export const STORAGE_KEY = 'learngram';
+
+// O projeto se chamava "trilha": traz os dados salvos com o nome antigo antes de ler o estado.
+try {
+  const antigo = localStorage.getItem('trilha');
+  if (antigo !== null) {
+    if (localStorage.getItem(STORAGE_KEY) === null) localStorage.setItem(STORAGE_KEY, antigo);
+    localStorage.removeItem('trilha');
+  }
+} catch {
+  /* sem localStorage: nada a migrar */
+}
+
 export const useApp = create<State>()(
   persist(
     (set) => ({
@@ -114,7 +128,7 @@ export const useApp = create<State>()(
       resetAll: () =>
         set({ nome: undefined, apiId: undefined, apiHash: undefined, session: undefined, me: undefined, courses: [], progress: {} }),
     }),
-    { name: 'trilha', version: 1 },
+    { name: STORAGE_KEY, version: 1 },
   ),
 );
 

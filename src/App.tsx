@@ -1,5 +1,8 @@
+import { lazy, Suspense } from 'react';
 import {
   ActionIcon,
+  Center,
+  Loader,
   AppShell,
   Avatar,
   Container,
@@ -14,11 +17,19 @@ import { IconBrandTelegram, IconLogout, IconMoon, IconSettings, IconSun, IconBoo
 import { Link, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { Logo } from './components/Logo';
 import { useApp } from './store';
-import { logout } from './lib/telegram';
-import { Library } from './pages/Library';
-import { Setup } from './pages/Setup';
 import { Boas } from './pages/Boas';
-import { CoursePage } from './pages/CoursePage';
+
+// Cada página vira um arquivo à parte, e o GramJS (a maior dependência) só carrega quando
+// uma delas precisa dele. A primeira tela abre sem esperar o cliente do Telegram.
+const Library = lazy(() => import('./pages/Library').then((m) => ({ default: m.Library })));
+const Setup = lazy(() => import('./pages/Setup').then((m) => ({ default: m.Setup })));
+const CoursePage = lazy(() => import('./pages/CoursePage').then((m) => ({ default: m.CoursePage })));
+
+const Carregando = () => (
+  <Center mih="50vh">
+    <Loader color="brand" />
+  </Center>
+);
 
 function ThemeToggle() {
   const { setColorScheme } = useMantineColorScheme();
@@ -78,6 +89,7 @@ function AccountMenu() {
             color="red"
             leftSection={<IconLogout size={16} />}
             onClick={async () => {
+              const { logout } = await import('./lib/telegram');
               await logout();
               navigate('/');
             }}
@@ -115,13 +127,15 @@ export function App() {
         </Container>
       </AppShell.Header>
       <AppShell.Main>
-        <Routes>
-          <Route path="/" element={<Library />} />
-          <Route path="/configurar" element={<Setup />} />
-          <Route path="/curso/:id" element={<CoursePage />} />
-          <Route path="/curso/:id/:msgId" element={<CoursePage />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+        <Suspense fallback={<Carregando />}>
+          <Routes>
+            <Route path="/" element={<Library />} />
+            <Route path="/configurar" element={<Setup />} />
+            <Route path="/curso/:id" element={<CoursePage />} />
+            <Route path="/curso/:id/:msgId" element={<CoursePage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
       </AppShell.Main>
     </AppShell>
   );

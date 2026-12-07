@@ -16,7 +16,7 @@ type Atalho =
 /** Pede ao servidor local do Learngram (launcher/servidor.mjs) para pôr o atalho na área de trabalho. */
 async function criarAtalho(): Promise<Atalho> {
   try {
-    const r = await fetch('./__trilha/atalho', { method: 'POST', signal: AbortSignal.timeout(25_000) });
+    const r = await fetch('./__learngram/atalho', { method: 'POST', signal: AbortSignal.timeout(25_000) });
     if (r.status === 404 || r.status === 405 || r.status === 501) return { estado: 'indisponivel' };
     const corpo = await r.json().catch(() => null);
     if (!corpo) return { estado: 'indisponivel' };
