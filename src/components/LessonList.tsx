@@ -49,10 +49,17 @@ export function LessonList({ course, outline, progress, activeId }: Props) {
     });
   }, [outline, filter, query]);
 
+  // Centraliza a aula atual rolando só a lista. scrollIntoView rolaria a página inteira junto
+  // e esconderia o título do curso.
   useEffect(() => {
-    const el = viewport.current?.querySelector('[data-active]');
-    el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  }, [activeId]);
+    const vp = viewport.current;
+    const el = vp?.querySelector<HTMLElement>('[data-active]');
+    if (!vp || !el) return;
+    const v = vp.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    if (r.top >= v.top && r.bottom <= v.bottom) return;
+    vp.scrollTo({ top: vp.scrollTop + r.top - v.top - (v.height - r.height) / 2, behavior: 'smooth' });
+  }, [activeId, entries]);
 
   return (
     <Card padding={0} className={desktop ? 'sticky-aside' : undefined}>
