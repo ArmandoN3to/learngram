@@ -20,11 +20,13 @@ Aulas em ordem, módulos, progresso salvo e materiais ao lado de cada aula. Tudo
 
 </div>
 
-![Assistindo uma aula no Learngram](docs/prints/aula.png)
+![Learngram em ação: continuar um curso, avançar para a próxima aula, filtrar os materiais e trocar o tema](docs/demo.gif)
+
+<sub>Gravado no modo demonstração (`npm run demo`), com cursos fictícios.</sub>
 
 ## Objetivo
 
-Muita gente estuda por cursos publicados em canais do Telegram. O conteúdo é bom, mas o Telegram não foi feito para isso:
+Muitos criadores publicam os próprios cursos em canais do Telegram: professores, comunidades, turmas e quem ensina de graça. O conteúdo é bom, mas o Telegram não foi feito para isso:
 
 - as aulas ficam misturadas com avisos e conversas;
 - não dá para saber qual aula você já assistiu nem onde parou;
@@ -250,7 +252,7 @@ Achou uma falha de segurança? Não abra uma issue: siga o [SECURITY.md](SECURIT
 
 ## Aviso
 
-O Learngram é um projeto independente e não tem ligação com o Telegram. Ele só mostra o conteúdo dos canais dos quais você já participa. Respeite os direitos dos autores dos cursos.
+O Learngram é um projeto independente e não tem ligação com o Telegram. Ele só mostra o conteúdo dos canais dos quais você já participa, e foi feito para cursos que você tem o direito de acessar: os que o próprio criador publica no canal dele, os de uma turma da qual você faz parte ou os gratuitos. **Não use o Learngram com conteúdo pirateado.** Respeite os direitos dos autores dos cursos.
 
 ## Licença
 

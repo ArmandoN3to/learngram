@@ -20,13 +20,15 @@ Lessons in order, modules, saved progress and materials next to each lesson. Eve
 
 </div>
 
-![Watching a lesson in Learngram](docs/prints/aula.png)
+![Learngram in action: resuming a course, moving to the next lesson, filtering the materials and switching the theme](docs/demo.gif)
+
+<sub>Recorded in demo mode (`npm run demo`) with made-up courses.</sub>
 
 > The interface is in Brazilian Portuguese. Translations are welcome — see [Contributing](#contributing).
 
 ## Why
 
-A lot of people study through courses published in Telegram channels. The content is good, but Telegram was not built for it:
+Many creators publish their own courses in Telegram channels: teachers, communities, study groups and people who teach for free. The content is good, but Telegram was not built for it:
 
 - lessons get mixed with announcements and chatter;
 - there is no way to know which lessons you watched or where you stopped;
@@ -169,7 +171,7 @@ Found a security issue? Do not open a public issue — see [SECURITY.md](SECURIT
 
 ## Disclaimer
 
-Learngram is an independent project and is not affiliated with Telegram. It only shows content from channels you already belong to. Respect the rights of course authors.
+Learngram is an independent project and is not affiliated with Telegram. It only shows content from channels you already belong to, and it is meant for courses you have the right to access: those creators publish in their own channels, those of a class you are part of, or free ones. **Do not use Learngram with pirated content.** Respect the rights of course authors.
 
 ## License
 
