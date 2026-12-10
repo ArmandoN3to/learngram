@@ -30,7 +30,7 @@ const SECTION_RX =
 
 function cleanLine(line: string) {
   return line
-    .replace(/#\S+/g, ' ')
+    .replace(/(^|[\s*_`~|])#\S+/g, ' ')
     .replace(/[*_`~|]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
