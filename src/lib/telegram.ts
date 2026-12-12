@@ -21,8 +21,14 @@ function build(apiId: number, apiHash: string, session = '') {
     langCode: 'pt',
     systemLangCode: 'pt-BR',
   });
-  c.setLogLevel(LogLevel.ERROR);
+  c.setLogLevel(import.meta.env.DEV ? LogLevel.ERROR : LogLevel.NONE);
   return c;
+}
+
+async function connectOrFail(c: TelegramClient) {
+  if (await c.connect()) return;
+  await c.destroy().catch(() => {});
+  throw new Error('WebSocket connection failed');
 }
 
 let clientPromise: Promise<TelegramClient> | null = null;
@@ -39,7 +45,7 @@ export function getClient(): Promise<TelegramClient> {
       useApp.getState().setSession(undefined, undefined);
       throw new NotConnectedError('A sessão salva estava corrompida. Entre de novo nas Configurações.');
     }
-    await c.connect();
+    await connectOrFail(c);
     if (!(await c.isUserAuthorized())) {
       await c.disconnect().catch(() => {});
       useApp.getState().setSession(undefined, undefined);
@@ -90,7 +96,7 @@ export function friendlyError(e: unknown): string {
   };
   if (map[code]) return map[code];
   if (/Not connected|WebSocket|websocket/i.test(code))
-    return 'Sem conexão com o Telegram. Verifique sua internet e tente de novo.';
+    return 'Sem conexão com o Telegram. Verifique sua internet e desligue VPN ou bloqueador de anúncios, se houver, e tente de novo.';
   return code;
 }
 
@@ -119,7 +125,14 @@ export class LoginFlow {
   }
 
   async sendCode(phone: string) {
-    if (!this.c.connected) await this.c.connect();
+    if (!this.c.connected) {
+      try {
+        await connectOrFail(this.c);
+      } catch (e) {
+        this.c = build(this.apiId, this.apiHash);
+        throw e;
+      }
+    }
     this.phone = phone.replace(/[^\d+]/g, '');
     const r = await this.c.sendCode({ apiId: this.apiId, apiHash: this.apiHash }, this.phone);
     this.hash = r.phoneCodeHash;
@@ -181,7 +194,7 @@ export class LoginFlow {
 export async function testCredentials(apiId: number, apiHash: string) {
   const c = build(apiId, apiHash);
   try {
-    await c.connect();
+    await connectOrFail(c);
     await c.invoke(new Api.help.GetConfig());
   } finally {
     await c.disconnect().catch(() => {});
