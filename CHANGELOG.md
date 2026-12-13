@@ -16,6 +16,7 @@ Primeira versão pública.
 - Busca e filtros na lista de aulas.
 - Respeito a canais com "restringir salvamento de conteúdo".
 - Modo claro e escuro.
+- A lista de aulas centraliza a aula atual sem rolar a página inteira.
 - Modo demonstração (`npm run demo`), sem conta do Telegram.
 - Configuração inicial com o nome do usuário e o atalho na área de trabalho do Windows.
 
@@ -30,6 +31,6 @@ Primeira versão pública.
 - CI no GitHub Actions: typecheck, lint, formatação, testes e build em cada PR.
 - ESLint e Prettier.
 - `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` e modelos de issue e de PR.
-- README em inglês (`README.en.md`).
+- README em inglês (`README.en.md`) e GIF de demonstração no topo dos READMEs.
 
 [0.1.0]: https://github.com/ArmandoN3to/learngram/releases/tag/v0.1.0

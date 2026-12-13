@@ -4,6 +4,7 @@
  * Nada aqui conversa com a rede: todos os cursos, aulas e arquivos são fictícios.
  */
 import videoUrl from './aula.mp4?url';
+import aula7Url from './aula-7.mp4?url';
 import type { Course } from '../../src/store';
 
 export class NotConnectedError extends Error {}
@@ -220,14 +221,20 @@ export async function fetchItems(
 
 export const mediaKey = (courseId: string, msgId: number) => `${courseId}_${msgId}`;
 
-// Toda aula da demonstração toca o mesmo vídeo curto (um slide fixo).
-let video: Promise<Uint8Array> | null = null;
+// As aulas da demonstração tocam um slide fixo: a Aula 7 de Python tem o seu, as outras usam o da Aula 6.
+const VIDEOS: Record<string, string> = { '1001_13': aula7Url };
+const videos = new Map<string, Promise<Uint8Array>>();
 
-export async function readRange(_key: string, start: number, end?: number) {
-  video ??= fetch(videoUrl)
-    .then((r) => r.arrayBuffer())
-    .then((b) => new Uint8Array(b));
-  const all = await video;
+export async function readRange(key: string, start: number, end?: number) {
+  const url = VIDEOS[key] ?? videoUrl;
+  if (!videos.has(url))
+    videos.set(
+      url,
+      fetch(url)
+        .then((r) => r.arrayBuffer())
+        .then((b) => new Uint8Array(b)),
+    );
+  const all = await videos.get(url)!;
   const total = all.length;
   const last = Math.min(end ?? start + 1024 * 1024 - 1, total - 1);
   return { bytes: all.slice(start, last + 1), total, mime: 'video/mp4' };
