@@ -26,7 +26,7 @@ export interface Outline {
 }
 
 const SECTION_RX =
-  /\b(m[óo]dulo|se[çc][ãa]o|cap[íi]tulo|unidade|semana|parte|etapa|fase|bloco|n[íi]vel|trilha|aula\s*\d|m\d+\b|mod\.?\s*\d)/i;
+  /\b(m[óo]dulo|se[çc][ãa]o|cap[íi]tulo|unidade|semana|parte|etapa|fase|bloco|n[íi]vel|trilha|aula\s*\d|(?:module|chapter|section|unit|week|part|secci[oó]n)\b|(?:lesson|lecci[oó]n)\s+\d+\b|m\d+\b|mod\.?\s*\d)/i;
 
 function cleanLine(line: string) {
   return line
