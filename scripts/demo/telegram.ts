@@ -239,3 +239,44 @@ export async function readRange(key: string, start: number, end?: number) {
   const last = Math.min(end ?? start + 1024 * 1024 - 1, total - 1);
   return { bytes: all.slice(start, last + 1), total, mime: 'video/mp4' };
 }
+
+// ---------- sincronização ----------
+
+/**
+ * No modo demonstração, as "Mensagens Salvas" ficam no localStorage. Para simular outro
+ * aparelho, edite a chave `learngram-demo-salvas` no DevTools e clique em "Sincronizar agora".
+ */
+export const SYNC_FILE = 'learngram-progresso.json';
+const SALVAS = 'learngram-demo-salvas';
+
+export interface SyncFile {
+  msgId: number;
+  version: number;
+}
+
+interface Salva extends SyncFile {
+  json: string;
+}
+
+const salva = (): Salva | null => JSON.parse(localStorage.getItem(SALVAS) ?? 'null');
+
+export async function listSyncFiles(_knownId?: number, _search = true): Promise<SyncFile[]> {
+  await new Promise((r) => setTimeout(r, 400));
+  const s = salva();
+  return s ? [{ msgId: s.msgId, version: s.version }] : [];
+}
+
+export async function downloadSyncFile(_msgId: number): Promise<string> {
+  const s = salva();
+  if (!s) throw new Error('O arquivo de sincronização foi apagado das Mensagens Salvas.');
+  return s.json;
+}
+
+export async function uploadSyncFile(json: string, msgId?: number): Promise<SyncFile> {
+  await new Promise((r) => setTimeout(r, 400));
+  const s: Salva = { msgId: msgId ?? 1, version: Math.floor(Date.now() / 1000), json };
+  localStorage.setItem(SALVAS, JSON.stringify(s));
+  return { msgId: s.msgId, version: s.version };
+}
+
+export async function deleteSyncFiles(_ids: number[]) {}

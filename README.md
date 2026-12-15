@@ -56,6 +56,7 @@ Algumas decisões guiaram o projeto:
 - **Módulos automáticos**: mensagens curtas como "MÓDULO 2 — ESTRUTURAS DE DADOS" viram títulos de seção.
 - **Materiais junto da aula**: um arquivo postado logo depois de uma aula aparece como material dela.
 - **Progresso salvo**: aulas concluídas, posição exata do vídeo e última aula vista.
+- **Sincronização entre aparelhos (opcional)**: ligue em **Configurações** e os cursos e o progresso vão para um arquivo nas **Mensagens Salvas** da sua conta do Telegram. Em outro computador ou navegador conectado à mesma conta, é só ligar também para continuar de onde parou. Continua sem servidor: o arquivo fica só na sua conta e não leva a chave nem a sessão.
 - **Player completo**:
   - toca direto do Telegram, sem esperar o download;
   - velocidade de 0,75x a 2x;
@@ -189,6 +190,7 @@ Isso é comum no my.telegram.org. Tente, nesta ordem:
 
 - O `api_id`, o `api_hash` e a sessão dão acesso à sua conta. **Nunca compartilhe** esses dados e não use o Learngram em computadores de outras pessoas.
 - Tudo fica guardado só no navegador em que você usou o app. Para sair da conta, use **Desconectar** no menu da sua foto. Para apagar tudo, use **Apagar tudo** na página **Configurar**.
+- Com a sincronização ligada, a mensagem com o arquivo `learngram-progresso.json` nas suas Mensagens Salvas guarda os nomes dos cursos e o progresso, nunca a chave nem a sessão. Para parar, desligue a sincronização em **Configurações** e, se quiser, apague essa mensagem.
 - Para encerrar o acesso pelo próprio Telegram, abra **Configurações → Dispositivos** no app do Telegram e encerre a sessão "Learngram".
 
 ## Limitações
@@ -207,9 +209,10 @@ Isso é comum no my.telegram.org. Tente, nesta ordem:
 | Streaming dos vídeos (detalhado abaixo da tabela) | `public/sw.js`, `src/lib/stream.ts` |
 | Estado salvo (chave, sessão, cursos e progresso) | `src/store.ts` (zustand, no `localStorage`) |
 | Cache das mensagens e das fotos dos canais | IndexedDB (`idb-keyval`) |
+| Sincronização entre aparelhos (arquivo nas Mensagens Salvas) | `src/lib/sync.ts`, `src/lib/syncData.ts` |
 | Tema e paleta de cores | `src/theme.ts`, `src/app.css`, [`PALETA.md`](PALETA.md) |
 | Modo demonstração | `vite.demo.config.ts`, `scripts/demo/` |
-| Testes | `src/lib/outline.test.ts` (Vitest) |
+| Testes | `src/lib/outline.test.ts`, `src/lib/syncData.test.ts` (Vitest) |
 | Atalho do Windows | `launcher/`, `scripts/criar-atalho.ps1` |
 
 O streaming funciona assim:
@@ -217,6 +220,14 @@ O streaming funciona assim:
 1. O `<video>` pede `stream/<canal>_<mensagem>` com o cabeçalho `Range`.
 2. O service worker repassa esse pedido para a aba aberta.
 3. A aba busca no Telegram só aquele pedaço do arquivo.
+
+A sincronização funciona assim:
+
+1. Ao abrir o app, ao voltar para a aba e alguns segundos depois de uma mudança, o Learngram baixa o arquivo das Mensagens Salvas.
+2. Ele junta o arquivo com o que está no navegador. Cada mudança guarda quando aconteceu (aula marcada ou desmarcada, posição do vídeo, curso adicionado, reorganizado ou removido), e fica sempre a mais nova.
+3. Se o resultado tiver algo novo, ele edita a mesma mensagem com o arquivo atualizado.
+
+Como a junção não depende da ordem, dois aparelhos chegam ao mesmo resultado sem servidor para desempatar. Um curso removido num aparelho some dos outros, e o progresso de antes da remoção não volta se você adicionar o curso de novo.
 
 **Stack:** React 19, TypeScript, Vite, Mantine 9, Tabler Icons, GramJS (`telegram`), zustand e react-router. O roteamento usa HashRouter para funcionar em hospedagem estática.
 

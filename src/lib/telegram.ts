@@ -494,3 +494,125 @@ export async function readRange(key: string, start: number, end?: number) {
     throw e;
   }
 }
+
+// ---------- sincronização pelas Mensagens Salvas ----------
+
+/** Nome do arquivo com o progresso, enviado às Mensagens Salvas da própria pessoa. */
+export const SYNC_FILE = 'learngram-progresso.json';
+const SYNC_TAG = '#learngramsync';
+const SYNC_CAPTION =
+  'Progresso do Learngram: seus cursos e as aulas concluídas. O app usa esta mensagem para levar o progresso ' +
+  `aos seus outros aparelhos. Não apague nem edite. ${SYNC_TAG}`;
+
+/** Mensagem com o arquivo de sincronização. `version` muda a cada edição. */
+export interface SyncFile {
+  msgId: number;
+  version: number;
+}
+
+const self = () => new Api.InputPeerSelf();
+const syncMessages = new Map<number, Api.Message>();
+
+function isSyncMessage(m: unknown): m is Api.Message {
+  if (!(m instanceof Api.Message) || m.fwdFrom) return false;
+  const media = m.media;
+  if (!(media instanceof Api.MessageMediaDocument) || !(media.document instanceof Api.Document)) return false;
+  return media.document.attributes.some((a) => a instanceof Api.DocumentAttributeFilename && a.fileName === SYNC_FILE);
+}
+
+function remember(m: Api.Message): SyncFile {
+  syncMessages.set(m.id, m);
+  return { msgId: m.id, version: m.editDate ?? m.date };
+}
+
+/**
+ * Procura o arquivo nas Mensagens Salvas: a mensagem já conhecida e, com `search` (ou se ela
+ * sumiu), a busca. Pode achar mais de um, se dois aparelhos criaram o arquivo ao mesmo tempo.
+ */
+export async function listSyncFiles(knownId?: number, search = true): Promise<SyncFile[]> {
+  const c = await getClient();
+  const found = new Map<number, Api.Message>();
+  const add = (list: unknown[]) => list.filter(isSyncMessage).forEach((m) => found.set(m.id, m));
+  if (knownId) add(await c.getMessages(self(), { ids: [knownId] }));
+  if (search || !found.size) {
+    const filter = new Api.InputMessagesFilterDocument();
+    add(await c.getMessages(self(), { search: SYNC_TAG, filter, limit: 20 }));
+    // A busca por texto pode não achar a legenda: confere os documentos mais recentes.
+    if (!found.size) add(await c.getMessages(self(), { filter, limit: 100 }));
+  }
+  return [...found.values()].map(remember);
+}
+
+/** Baixa o texto do arquivo de sincronização. */
+export async function downloadSyncFile(msgId: number): Promise<string> {
+  const c = await getClient();
+  let m = syncMessages.get(msgId);
+  if (!m) {
+    const [found] = await c.getMessages(self(), { ids: [msgId] });
+    if (!isSyncMessage(found)) throw new Error('O arquivo de sincronização foi apagado das Mensagens Salvas.');
+    m = found;
+  }
+  const buf = (await c.downloadMedia(m)) as Buffer | undefined;
+  if (!buf) throw new Error('Não deu para baixar o arquivo de sincronização.');
+  return new TextDecoder().decode(buf);
+}
+
+function messageIn(r: Api.TypeUpdates): Api.Message | undefined {
+  const updates = r instanceof Api.Updates || r instanceof Api.UpdatesCombined ? r.updates : [];
+  for (const u of updates)
+    if ((u instanceof Api.UpdateNewMessage || u instanceof Api.UpdateEditMessage) && u.message instanceof Api.Message)
+      return u.message;
+  return undefined;
+}
+
+/**
+ * Grava o JSON nas Mensagens Salvas. Com `msgId`, troca o arquivo da mesma mensagem; se ela
+ * sumiu ou não puder mais ser editada, envia uma nova (e apaga a antiga).
+ */
+export async function uploadSyncFile(json: string, msgId?: number): Promise<SyncFile> {
+  const c = await getClient();
+  const media = async () =>
+    new Api.InputMediaUploadedDocument({
+      file: await c.uploadFile({
+        file: new File([json], SYNC_FILE, { type: 'application/json' }),
+        workers: 1,
+      }),
+      mimeType: 'application/json',
+      forceFile: true,
+      attributes: [new Api.DocumentAttributeFilename({ fileName: SYNC_FILE })],
+    });
+
+  let old: number | undefined;
+  if (msgId) {
+    try {
+      const r = await c.invoke(
+        new Api.messages.EditMessage({ peer: self(), id: msgId, media: await media(), message: SYNC_CAPTION }),
+      );
+      const m = messageIn(r);
+      if (m) return remember(m);
+      syncMessages.delete(msgId);
+      return { msgId, version: Math.floor(Date.now() / 1000) };
+    } catch (e) {
+      const code = (e as { errorMessage?: string }).errorMessage;
+      if (code === 'MESSAGE_EDIT_TIME_EXPIRED') old = msgId;
+      else if (code !== 'MESSAGE_ID_INVALID') throw e;
+      syncMessages.delete(msgId);
+    }
+  }
+
+  const r = await c.invoke(new Api.messages.SendMedia({ peer: self(), media: await media(), message: SYNC_CAPTION }));
+  if (old) await deleteSyncFiles([old]).catch(() => {});
+  const m = messageIn(r);
+  if (m) return remember(m);
+  const [newest] = (await listSyncFiles()).sort((a, b) => b.msgId - a.msgId);
+  if (!newest) throw new Error('Não deu para salvar o progresso nas Mensagens Salvas.');
+  return newest;
+}
+
+/** Apaga cópias repetidas do arquivo de sincronização. */
+export async function deleteSyncFiles(ids: number[]) {
+  if (!ids.length) return;
+  const c = await getClient();
+  await c.deleteMessages(self(), ids, { revoke: true });
+  for (const id of ids) syncMessages.delete(id);
+}
