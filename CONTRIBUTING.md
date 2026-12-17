@@ -47,6 +47,7 @@ O CI roda `typecheck`, `lint`, `format:check`, `test` e `build` em cada pull req
 | Streaming dos vídeos | `public/sw.js` e `src/lib/stream.ts` |
 | Dados salvos (cursos, progresso) | `src/store.ts` |
 | Sincronização entre aparelhos | `src/lib/sync.ts` (quando sincronizar) e `src/lib/syncData.ts` (como juntar, com testes em `syncData.test.ts`) |
+| Qual aba fala com o Telegram (uma por vez) | `src/lib/tabLockState.ts` (a decisão, com testes em `tabLockState.test.ts`) e `src/lib/tabLock.ts` (Web Locks e BroadcastChannel) |
 | Telas | `src/pages/` e `src/components/` |
 | Dados do modo demonstração | `scripts/demo/telegram.ts` |
 
