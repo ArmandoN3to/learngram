@@ -57,6 +57,7 @@ Algumas decisões guiaram o projeto:
 - **Materiais junto da aula**: um arquivo postado logo depois de uma aula aparece como material dela.
 - **Progresso salvo**: aulas concluídas, posição exata do vídeo e última aula vista.
 - **Sincronização entre aparelhos (opcional)**: ligue em **Configurações** e os cursos e o progresso vão para um arquivo nas **Mensagens Salvas** da sua conta do Telegram. Em outro computador ou navegador, é só entrar com a mesma conta: o Learngram acha o arquivo, liga a sincronização lá e continua de onde você parou. Continua sem servidor: o arquivo fica só na sua conta e não leva a chave nem a sessão.
+- **Uma aba por vez**: com o Learngram aberto em duas abas do mesmo navegador, só uma se conecta ao Telegram. A outra mostra o aviso "O Learngram está aberto em outra aba" com o botão **Usar aqui**, que passa a conexão para ela. Assim o Telegram não encerra a sua sessão por ver duas conexões iguais ao mesmo tempo.
 - **Player completo**:
   - toca direto do Telegram, sem esperar o download;
   - velocidade de 0,75x a 2x;
@@ -210,16 +211,17 @@ Isso é comum no my.telegram.org. Tente, nesta ordem:
 | Estado salvo (chave, sessão, cursos e progresso) | `src/store.ts` (zustand, no `localStorage`) |
 | Cache das mensagens e das fotos dos canais | IndexedDB (`idb-keyval`) |
 | Sincronização entre aparelhos (arquivo nas Mensagens Salvas) | `src/lib/sync.ts`, `src/lib/syncData.ts` |
+| Uma aba por vez falando com o Telegram (Web Locks, com BroadcastChannel de reserva) | `src/lib/tabLock.ts`, `src/lib/tabLockState.ts` |
 | Tema e paleta de cores | `src/theme.ts`, `src/app.css`, [`PALETA.md`](PALETA.md) |
 | Modo demonstração | `vite.demo.config.ts`, `scripts/demo/` |
-| Testes | `src/lib/outline.test.ts`, `src/lib/syncData.test.ts` (Vitest) |
+| Testes | `src/lib/*.test.ts` (Vitest) |
 | Atalho do Windows | `launcher/`, `scripts/criar-atalho.ps1` |
 
 O streaming funciona assim:
 
 1. O `<video>` pede `stream/<canal>_<mensagem>` com o cabeçalho `Range`.
-2. O service worker repassa esse pedido para a aba aberta.
-3. A aba busca no Telegram só aquele pedaço do arquivo.
+2. O service worker repassa esse pedido para as abas abertas do Learngram. Só a que está com a vez (veja abaixo) responde.
+3. Essa aba busca no Telegram só aquele pedaço do arquivo.
 
 A sincronização funciona assim:
 
@@ -231,6 +233,13 @@ Num navegador onde você ainda não ligou nem desligou a opção, o Learngram pr
 
 Como a junção não depende da ordem, dois aparelhos chegam ao mesmo resultado sem servidor para desempatar. Um curso removido num aparelho some dos outros, e o progresso de antes da remoção não volta se você adicionar o curso de novo.
 
+Só uma aba por vez fala com o Telegram:
+
+1. Todas as abas do mesmo navegador usam a mesma sessão, guardada no navegador. Se duas se conectarem ao mesmo tempo, o Telegram pode encerrar a sessão (`AUTH_KEY_DUPLICATED`), e aí é preciso entrar de novo. Outro navegador ou aparelho tem a própria sessão e pode ficar aberto junto.
+2. A primeira aba que abre fica com a vez, que é um Web Lock do navegador. As outras mostram o aviso e esperam na fila, sem conectar, sincronizar nem tocar vídeo.
+3. **Usar aqui** pede a vez: a aba que está com ela fecha a conexão, solta a vez e passa a mostrar o aviso. Se a aba com a vez fechar, a próxima da fila assume sozinha. Quem assume relê o progresso que a outra salvou.
+4. Em navegadores sem Web Locks (por exemplo, o app aberto por `http://` fora do `localhost`), as abas combinam a vez por mensagens (BroadcastChannel).
+
 **Stack:** React 19, TypeScript, Vite, Mantine 9, Tabler Icons, GramJS (`telegram`), zustand e react-router. O roteamento usa HashRouter para funcionar em hospedagem estática.
 
 ### Estrutura
@@ -239,8 +248,8 @@ Como a junção não depende da ordem, dois aparelhos chegam ao mesmo resultado 
 public/            logo, ícones, manifest e service worker do streaming
 src/
   components/      player, lista de aulas, cartões, modal de adicionar curso
-  pages/           boas-vindas (nome e atalho), biblioteca, configurar, página do curso
-  lib/             Telegram, streaming, organização das aulas
+  pages/           boas-vindas (nome e atalho), biblioteca, configurar, página do curso, aviso de outra aba
+  lib/             Telegram, streaming, organização das aulas, sincronização, uma aba por vez
 scripts/
   demo/            dados de exemplo do modo demonstração
   gerar-icones.ps1 gera os ícones a partir do desenho do logo

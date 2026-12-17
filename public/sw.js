@@ -5,6 +5,11 @@
  * Este worker repassa o pedido para a aba aberta do Learngram (que é quem fala com o
  * Telegram) e devolve os bytes como se viessem de um servidor comum. Assim o vídeo
  * toca e avança sem baixar o arquivo inteiro antes, e nada passa por servidor nenhum.
+ *
+ * Com o Learngram aberto em várias abas, só uma fala com o Telegram (src/lib/tabLock.ts) e
+ * as outras respondem com erro. Por isso o worker pergunta a todas as abas, e não só à que fez
+ * o pedido (que pode nem ser o Learngram: um vídeo ou PDF aberto numa aba nova), e fica com a
+ * primeira resposta que trouxer os bytes.
  */
 
 const PREFIX = new URL('./stream/', self.registration.scope).pathname;
@@ -15,10 +20,7 @@ self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 
 self.addEventListener('message', (e) => {
   const d = e.data;
-  if (d && d.reqId && pending.has(d.reqId)) {
-    pending.get(d.reqId)(d);
-    pending.delete(d.reqId);
-  }
+  if (d && d.reqId && pending.has(d.reqId)) pending.get(d.reqId)(d);
 });
 
 self.addEventListener('fetch', (e) => {
@@ -27,25 +29,28 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(handle(e, url));
 });
 
-async function ask(clientId, msg) {
+async function ask(msg) {
   const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  // Abas que são o próprio arquivo aberto (stream/...) não respondem: só as do app.
+  const asked = all.filter((c) => !new URL(c.url).pathname.startsWith(PREFIX));
+  if (!asked.length) return { error: 'Abra o Learngram em uma aba para assistir.' };
   const reqId = Math.random().toString(36).slice(2) + Date.now().toString(36);
   return new Promise((resolve) => {
-    const timer = setTimeout(() => {
-      pending.delete(reqId);
-      resolve({ error: 'O Telegram demorou demais para responder.' });
-    }, 90000);
-    pending.set(reqId, (d) => {
+    let left = asked.length;
+    let failure;
+    const done = (d) => {
       clearTimeout(timer);
+      pending.delete(reqId);
       resolve(d);
+    };
+    const timer = setTimeout(() => done(failure || { error: 'O Telegram demorou demais para responder.' }), 90000);
+    pending.set(reqId, (d) => {
+      if (!d.error) return done(d);
+      // Prefere o erro da aba que fala com o Telegram ao "está aberto em outra aba" das demais.
+      if (!failure || failure.otherTab) failure = d;
+      if (--left === 0) done(failure);
     });
-    const target = all.find((c) => c.id === clientId);
-    (target ? [target] : all).forEach((c) => c.postMessage({ ...msg, reqId }));
-    if (!all.length) {
-      clearTimeout(timer);
-      pending.delete(reqId);
-      resolve({ error: 'Abra o Learngram em uma aba para assistir.' });
-    }
+    asked.forEach((c) => c.postMessage({ ...msg, reqId }));
   });
 }
 
@@ -56,7 +61,6 @@ function contentDisposition(kind, name) {
 
 async function handle(e, url) {
   const key = decodeURIComponent(url.pathname.slice(PREFIX.length));
-  const clientId = e.clientId || e.resultingClientId;
   const download = url.searchParams.get('download');
   const inline = url.searchParams.get('inline');
   const range = e.request.headers.get('range');
@@ -73,7 +77,7 @@ async function handle(e, url) {
 
   // Arquivo inteiro (download ou abrir PDF): entrega em sequência, pedaço por pedaço.
   if (!range && (download !== null || inline !== null)) {
-    const first = await ask(clientId, { type: 'chunk', key, start: 0 });
+    const first = await ask({ type: 'chunk', key, start: 0 });
     if (first.error) return new Response(first.error, { status: 502 });
     let offset = first.bytes.byteLength;
     const total = first.total;
@@ -84,7 +88,7 @@ async function handle(e, url) {
       },
       async pull(controller) {
         if (offset >= total) return controller.close();
-        const r = await ask(clientId, { type: 'chunk', key, start: offset });
+        const r = await ask({ type: 'chunk', key, start: offset });
         if (r.error || !r.bytes.byteLength) return controller.error(new Error(r.error || 'vazio'));
         offset += r.bytes.byteLength;
         controller.enqueue(new Uint8Array(r.bytes));
@@ -100,7 +104,7 @@ async function handle(e, url) {
     return new Response(stream, { status: 200, headers });
   }
 
-  const r = await ask(clientId, { type: 'chunk', key, start, end });
+  const r = await ask({ type: 'chunk', key, start, end });
   if (r.error) return new Response(r.error, { status: 502 });
   if (start >= r.total) {
     return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${r.total}` } });

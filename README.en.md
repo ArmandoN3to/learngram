@@ -55,6 +55,7 @@ Many creators publish their own courses in Telegram channels: teachers, communit
 - **Materials attached to lessons**: a file posted right after a lesson shows up as that lesson's material.
 - **Saved progress**: completed lessons, exact video position and last lesson watched.
 - **Sync across devices (optional)**: turn it on in **Configurações** (Settings) and your courses and progress go to a file in your Telegram **Saved Messages**. On another computer or browser, just log in with the same account: Learngram finds the file, turns sync on there and picks up where you left off. Still no server: the file stays in your account and never contains your key or session.
+- **One tab at a time**: with Learngram open in two tabs of the same browser, only one connects to Telegram. The other shows a notice ("O Learngram está aberto em outra aba", Learngram is open in another tab) with a **Usar aqui** (Use here) button that moves the connection to it. This keeps Telegram from ending your session when it sees the same session connected twice.
 - **Full player**: streams straight from Telegram without waiting for the download, 0.75x–2x speed, autoplay next, `Shift+N` / `Shift+P` to navigate, and `Shift+C` to toggle completion without leaving the lesson.
 - **Search and filters** in the lesson list.
 - **Respects protected content**: in channels with "restrict saving content", you can watch but the download buttons are hidden, like in the official apps.
@@ -148,15 +149,23 @@ With sync on, the `learngram-progresso.json` message in your Saved Messages hold
 | Saved state (key, session, courses, progress) | `src/store.ts` (zustand, `localStorage`) |
 | Message and avatar cache | IndexedDB (`idb-keyval`) |
 | Sync across devices (file in Saved Messages) | `src/lib/sync.ts`, `src/lib/syncData.ts` |
+| One tab at a time talking to Telegram (Web Locks, with a BroadcastChannel fallback) | `src/lib/tabLock.ts`, `src/lib/tabLockState.ts` |
 | Demo mode | `vite.demo.config.ts`, `scripts/demo/` |
 | Windows shortcut | `launcher/`, `scripts/criar-atalho.ps1` |
-| Tests | `src/lib/outline.test.ts`, `src/lib/syncData.test.ts` (Vitest) |
+| Tests | `src/lib/*.test.ts` (Vitest) |
 
 Streaming works like this:
 
 1. The `<video>` requests `stream/<channel>_<message>` with a `Range` header.
-2. The service worker forwards the request to the open tab.
-3. The tab fetches only that chunk of the file from Telegram.
+2. The service worker forwards the request to the open Learngram tabs. Only the one holding the connection (see below) answers.
+3. That tab fetches only that chunk of the file from Telegram.
+
+Only one tab at a time talks to Telegram:
+
+1. Every tab in the same browser uses the same session, stored in the browser. If two connect at the same time, Telegram may end the session (`AUTH_KEY_DUPLICATED`) and you have to log in again. Another browser or device has its own session and can stay open alongside.
+2. The first tab to open takes the connection, which is a browser Web Lock. The others show the notice and wait in line, without connecting, syncing or playing video.
+3. **Usar aqui** (Use here) asks for the connection: the tab holding it closes its connection, releases the lock and shows the notice instead. If the tab holding it closes, the next one in line takes over on its own. The tab that takes over reloads the progress the other one saved.
+4. In browsers without Web Locks (for example, the app served over `http://` outside `localhost`), tabs agree through messages (BroadcastChannel).
 
 **Stack:** React 19, TypeScript, Vite, Mantine 9, Tabler Icons, GramJS (`telegram`), zustand and react-router (HashRouter, so it works on static hosting).
 

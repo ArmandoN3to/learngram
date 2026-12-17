@@ -8,11 +8,51 @@ import { LogLevel } from 'telegram/extensions/Logger';
 import bigInt from 'big-integer';
 import { Buffer } from 'buffer';
 import { useApp, type Course, type Me } from '../store';
+import { OtherTabError, ensureOwner, onRelease } from './tabLock';
 
 export class NotConnectedError extends Error {}
 
+/**
+ * Cliente que para de vez quando esta aba solta a vez para outra (ver tabLock.ts): depois de
+ * `retire`, nada nele conecta de novo, nem as conexões extras que o GramJS abre para baixar arquivos.
+ */
+class TabClient extends TelegramClient {
+  retired = false;
+
+  override async connect() {
+    if (this.retired) throw new OtherTabError();
+    const ok = await super.connect();
+    // Soltou a vez enquanto conectava: fecha de novo.
+    if (this.retired) {
+      await this.destroy().catch(() => {});
+      throw new OtherTabError();
+    }
+    return ok;
+  }
+
+  override _borrowExportedSender(...args: Parameters<TelegramClient['_borrowExportedSender']>) {
+    if (this.retired) return Promise.reject(new OtherTabError());
+    return super._borrowExportedSender(...args);
+  }
+}
+
+/** Clientes abertos por esta aba (o da sessão, o do login e o do teste da chave). */
+const live = new Set<TabClient>();
+
+/** Fecha o cliente de vez: a conexão principal, as extras e as que ainda estiverem abrindo. */
+async function retire(c: TabClient) {
+  c.retired = true;
+  live.delete(c);
+  // O GramJS não fecha as conexões extras no disconnect (só 30 s depois de pararem de ser usadas).
+  const timeouts = (c as unknown as { _exportedSenderReleaseTimeouts?: Map<number, number> })
+    ._exportedSenderReleaseTimeouts;
+  timeouts?.forEach((t) => clearTimeout(t));
+  const extras = [...c._exportedSenderPromises.values()].map((p) => p.then((s) => s?.disconnect()).catch(() => {}));
+  await Promise.all([c.destroy().catch(() => {}), ...extras]);
+}
+
 function build(apiId: number, apiHash: string, session = '') {
-  const c = new TelegramClient(new StringSession(session), apiId, apiHash, {
+  const c = new TabClient(new StringSession(session), apiId, apiHash, {
     connectionRetries: 5,
     useWSS: true,
     deviceModel: 'Learngram',
@@ -22,10 +62,17 @@ function build(apiId: number, apiHash: string, session = '') {
     systemLangCode: 'pt-BR',
   });
   c.setLogLevel(LogLevel.ERROR);
+  live.add(c);
   return c;
 }
 
-let clientPromise: Promise<TelegramClient> | null = null;
+let clientPromise: Promise<TabClient> | null = null;
+
+// Outra aba pediu a vez: fecha tudo o que esta aba abriu no Telegram antes de soltá-la.
+onRelease(async () => {
+  clientPromise = null;
+  await Promise.all([...live].map(retire));
+});
 
 /** Erros que querem dizer que a sessão salva não vale mais: só entrando de novo. */
 const DEAD_SESSION = new Set([
@@ -46,16 +93,18 @@ const errorCode = (e: unknown) => {
 function dropDeadSession() {
   const old = clientPromise;
   clientPromise = null;
-  old?.then((c) => c.disconnect()).catch(() => {});
+  old?.then(retire).catch(() => {});
   if (useApp.getState().session) useApp.getState().setSession(undefined, undefined);
 }
 
-export function getClient(): Promise<TelegramClient> {
+export function getClient(): Promise<TabClient> {
   if (clientPromise) return clientPromise;
   const { apiId, apiHash, session } = useApp.getState();
   if (!apiId || !apiHash || !session) return Promise.reject(new NotConnectedError('Conecte o seu Telegram primeiro.'));
-  clientPromise = (async () => {
-    let c: TelegramClient;
+  const p = (async () => {
+    // Só a aba com a vez conecta: duas conexões com a mesma sessão fazem o Telegram derrubá-la.
+    await ensureOwner();
+    let c: TabClient;
     try {
       c = build(apiId, apiHash, session);
     } catch {
@@ -66,19 +115,20 @@ export function getClient(): Promise<TelegramClient> {
       await c.connect();
       if (await c.isUserAuthorized()) return c;
     } catch (e) {
+      await retire(c);
       if (!DEAD_SESSION.has(errorCode(e))) throw e;
-      await c.disconnect().catch(() => {});
       // friendlyError também esquece a sessão encerrada.
       throw new NotConnectedError(friendlyError(e));
     }
-    await c.disconnect().catch(() => {});
+    await retire(c);
     useApp.getState().setSession(undefined, undefined);
     throw new NotConnectedError('A sessão do Telegram expirou. Entre de novo nas Configurações.');
   })();
-  clientPromise.catch(() => {
-    clientPromise = null;
+  clientPromise = p;
+  p.catch(() => {
+    if (clientPromise === p) clientPromise = null;
   });
-  return clientPromise;
+  return p;
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -140,7 +190,7 @@ function meInfo(u: Api.User): Me {
 
 /** Passo a passo do login: enviar código → confirmar código → (senha, se houver). */
 export class LoginFlow {
-  private c: TelegramClient;
+  private c: TabClient;
   private phone = '';
   private hash = '';
   private apiId: number;
@@ -153,6 +203,7 @@ export class LoginFlow {
   }
 
   async sendCode(phone: string) {
+    await ensureOwner();
     if (!this.c.connected) await this.c.connect();
     this.phone = phone.replace(/[^\d+]/g, '');
     const r = await this.c.sendCode({ apiId: this.apiId, apiHash: this.apiHash }, this.phone);
@@ -201,24 +252,27 @@ export class LoginFlow {
   private async finish() {
     const me = (await this.c.getMe()) as Api.User;
     const session = (this.c.session as StringSession).save();
+    // Outra aba pediu a vez no meio do login: esta já fechou a conexão, então o login não vale.
+    if (this.c.retired) throw new OtherTabError();
     useApp.getState().setCredentials(this.apiId, this.apiHash);
     useApp.getState().setSession(session, meInfo(me));
     clientPromise = Promise.resolve(this.c);
   }
 
   async cancel() {
-    await this.c.disconnect().catch(() => {});
+    await retire(this.c);
   }
 }
 
 /** Valida a chave tentando conectar (não precisa de login). */
 export async function testCredentials(apiId: number, apiHash: string) {
+  await ensureOwner();
   const c = build(apiId, apiHash);
   try {
     await c.connect();
     await c.invoke(new Api.help.GetConfig());
   } finally {
-    await c.disconnect().catch(() => {});
+    await retire(c);
   }
 }
 
@@ -226,7 +280,7 @@ export async function logout() {
   try {
     const c = await getClient();
     await c.invoke(new Api.auth.LogOut());
-    await c.disconnect();
+    await retire(c);
   } catch {
     /* sessão já inválida: só limpa */
   }

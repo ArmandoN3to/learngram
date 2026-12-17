@@ -10,10 +10,15 @@
  *
  * Num navegador onde a pessoa ainda não ligou nem desligou a opção, o app procura o arquivo ao
  * abrir e ao entrar no Telegram: se outro aparelho já guarda o progresso lá, liga sozinho.
+ *
+ * Com o Learngram aberto em várias abas, só a que está com a vez (tabLock.ts) sincroniza. Quando
+ * outra aba assume, ela busca o progresso logo de cara.
  */
 import { create } from 'zustand';
 import { notifications } from '@mantine/notifications';
 import { useApp, type State } from '../store';
+import { tabCanConnect, useTab } from './tabLock';
+import { tookOver } from './tabLockState';
 import {
   SyncSchemaError,
   emptySyncData,
@@ -147,8 +152,10 @@ async function exchange(tg: Telegram): Promise<boolean> {
 
 async function runOnce() {
   const { sync, session } = useApp.getState();
-  if (!sync || !session) return;
-  const previous = useSyncStatus.getState().state;
+  // Outra aba está com a vez: ela é que sincroniza.
+  if (!sync || !session || !tabCanConnect()) return;
+  const before = useSyncStatus.getState();
+  const previous = before.state;
   useSyncStatus.setState({ state: 'syncing', error: undefined });
   try {
     const tg = await telegram();
@@ -167,6 +174,11 @@ async function runOnce() {
     writeMeta({ msgId: remote!.msgId, lastAt });
     useSyncStatus.setState({ state: 'ok', lastAt });
   } catch (e) {
+    // Esta aba passou a vez no meio: não é falha, a outra aba continua de onde parou.
+    if (!tabCanConnect()) {
+      useSyncStatus.setState(before);
+      return;
+    }
     const error = e instanceof SyncSchemaError ? e.message : (await telegram()).friendlyError(e);
     useSyncStatus.setState({ state: 'error', error });
     // Avisa uma vez; enquanto continuar falhando, o aviso fica só em Configurações.
@@ -210,7 +222,7 @@ let detectedAt = 0;
  */
 export async function detectSync(force = false) {
   const { sync, session } = useApp.getState();
-  if (sync !== undefined || !session || detecting) return;
+  if (sync !== undefined || !session || detecting || !tabCanConnect()) return;
   if (!force && Date.now() - detectedAt < DETECT_MS) return;
   detecting = true;
   detectedAt = Date.now();
@@ -303,6 +315,10 @@ export function startSync() {
   if (started) return;
   started = true;
   useApp.subscribe(onChange);
+  // Esta aba assumiu (a outra fechou, ou a pessoa clicou em "Usar aqui"): traz o que a outra gravou.
+  useTab.subscribe((s, prev) => {
+    if (tookOver(prev, s)) pull(true);
+  });
   // Voltou para o Learngram (outra aba, outra janela ou o celular desbloqueado): traz o que os
   // outros aparelhos gravaram nesse meio-tempo.
   const back = () => {
