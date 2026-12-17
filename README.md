@@ -56,7 +56,7 @@ Algumas decisões guiaram o projeto:
 - **Módulos automáticos**: mensagens curtas como "MÓDULO 2 — ESTRUTURAS DE DADOS" viram títulos de seção.
 - **Materiais junto da aula**: um arquivo postado logo depois de uma aula aparece como material dela.
 - **Progresso salvo**: aulas concluídas, posição exata do vídeo e última aula vista.
-- **Sincronização entre aparelhos (opcional)**: ligue em **Configurações** e os cursos e o progresso vão para um arquivo nas **Mensagens Salvas** da sua conta do Telegram. Em outro computador ou navegador conectado à mesma conta, é só ligar também para continuar de onde parou. Continua sem servidor: o arquivo fica só na sua conta e não leva a chave nem a sessão.
+- **Sincronização entre aparelhos (opcional)**: ligue em **Configurações** e os cursos e o progresso vão para um arquivo nas **Mensagens Salvas** da sua conta do Telegram. Em outro computador ou navegador, é só entrar com a mesma conta: o Learngram acha o arquivo, liga a sincronização lá e continua de onde você parou. Continua sem servidor: o arquivo fica só na sua conta e não leva a chave nem a sessão.
 - **Player completo**:
   - toca direto do Telegram, sem esperar o download;
   - velocidade de 0,75x a 2x;
@@ -223,9 +223,11 @@ O streaming funciona assim:
 
 A sincronização funciona assim:
 
-1. Ao abrir o app, ao voltar para a aba e alguns segundos depois de uma mudança, o Learngram baixa o arquivo das Mensagens Salvas.
+1. Ao abrir o app, ao voltar para a aba ou para a janela, a cada 2 minutos com o app aberto e alguns segundos depois de uma mudança, o Learngram confere o arquivo das Mensagens Salvas e baixa de novo só se outro aparelho gravou.
 2. Ele junta o arquivo com o que está no navegador. Cada mudança guarda quando aconteceu (aula marcada ou desmarcada, posição do vídeo, curso adicionado, reorganizado ou removido), e fica sempre a mais nova.
-3. Se o resultado tiver algo novo, ele edita a mesma mensagem com o arquivo atualizado.
+3. Se o resultado tiver algo novo, ele edita a mesma mensagem com o arquivo atualizado. Logo antes de trocar o arquivo, confere se outro aparelho gravou nesse meio-tempo; se gravou, lê de novo e junta antes de gravar, para não apagar o que o outro enviou. Alguns segundos depois, confere outra vez.
+
+Num navegador onde você ainda não ligou nem desligou a opção, o Learngram procura o arquivo ao abrir e ao entrar no Telegram. Se outro aparelho já guarda o progresso lá, ele liga a sincronização sozinho e avisa. Se você desligar, ele não liga de novo.
 
 Como a junção não depende da ordem, dois aparelhos chegam ao mesmo resultado sem servidor para desempatar. Um curso removido num aparelho some dos outros, e o progresso de antes da remoção não volta se você adicionar o curso de novo.
 

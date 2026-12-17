@@ -385,14 +385,14 @@ function SyncCard() {
           <Text fw={600}>Sincronizar entre aparelhos</Text>
           <Text c="dimmed" fz="sm" mt={4}>
             Guarda seus cursos e o progresso num arquivo nas <b>Mensagens Salvas</b> do seu Telegram. Em outro navegador
-            ou computador conectado à mesma conta, é só ligar aqui também para continuar de onde parou. A chave e a
-            sessão nunca vão para o arquivo.
+            ou computador, é só entrar com a mesma conta: o Learngram acha o arquivo, liga a sincronização lá e continua
+            de onde você parou. A chave e a sessão nunca vão para o arquivo.
           </Text>
         </Box>
         <Switch
           size="md"
           mt={2}
-          checked={on}
+          checked={!!on}
           onChange={(e) => setSync(e.currentTarget.checked)}
           aria-label="Sincronizar entre aparelhos"
         />

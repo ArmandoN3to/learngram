@@ -27,6 +27,29 @@ function build(apiId: number, apiHash: string, session = '') {
 
 let clientPromise: Promise<TelegramClient> | null = null;
 
+/** Erros que querem dizer que a sessão salva não vale mais: só entrando de novo. */
+const DEAD_SESSION = new Set([
+  'AUTH_KEY_UNREGISTERED',
+  'AUTH_KEY_DUPLICATED',
+  'SESSION_REVOKED',
+  'SESSION_EXPIRED',
+  'USER_DEACTIVATED',
+  'USER_DEACTIVATED_BAN',
+]);
+
+const errorCode = (e: unknown) => {
+  const err = e as { errorMessage?: string; message?: string } | undefined;
+  return err?.errorMessage || err?.message || String(e);
+};
+
+/** Esquece a sessão que o Telegram encerrou, para o app pedir um novo login em vez de falhar sempre. */
+function dropDeadSession() {
+  const old = clientPromise;
+  clientPromise = null;
+  old?.then((c) => c.disconnect()).catch(() => {});
+  if (useApp.getState().session) useApp.getState().setSession(undefined, undefined);
+}
+
 export function getClient(): Promise<TelegramClient> {
   if (clientPromise) return clientPromise;
   const { apiId, apiHash, session } = useApp.getState();
@@ -39,13 +62,18 @@ export function getClient(): Promise<TelegramClient> {
       useApp.getState().setSession(undefined, undefined);
       throw new NotConnectedError('A sessão salva estava corrompida. Entre de novo nas Configurações.');
     }
-    await c.connect();
-    if (!(await c.isUserAuthorized())) {
+    try {
+      await c.connect();
+      if (await c.isUserAuthorized()) return c;
+    } catch (e) {
+      if (!DEAD_SESSION.has(errorCode(e))) throw e;
       await c.disconnect().catch(() => {});
-      useApp.getState().setSession(undefined, undefined);
-      throw new NotConnectedError('A sessão do Telegram expirou. Entre de novo nas Configurações.');
+      // friendlyError também esquece a sessão encerrada.
+      throw new NotConnectedError(friendlyError(e));
     }
-    return c;
+    await c.disconnect().catch(() => {});
+    useApp.getState().setSession(undefined, undefined);
+    throw new NotConnectedError('A sessão do Telegram expirou. Entre de novo nas Configurações.');
   })();
   clientPromise.catch(() => {
     clientPromise = null;
@@ -65,8 +93,9 @@ function waitText(s: number) {
 export function friendlyError(e: unknown): string {
   if (e instanceof errors.FloodWaitError)
     return `O Telegram pediu para esperar ${waitText(e.seconds)} antes de tentar de novo.`;
-  const err = e as { errorMessage?: string; message?: string };
-  const code = err?.errorMessage || err?.message || String(e);
+  const code = errorCode(e);
+  // Sessão encerrada pelo Telegram no meio do uso: volta para a tela de login.
+  if (DEAD_SESSION.has(code)) dropDeadSession();
   const map: Record<string, string> = {
     API_ID_INVALID: 'O api_id ou o api_hash estão errados. Confira em my.telegram.org.',
     API_ID_PUBLISHED_FLOOD: 'Essa chave foi bloqueada pelo Telegram. Crie outra em my.telegram.org.',
@@ -86,6 +115,11 @@ export function friendlyError(e: unknown): string {
     USERNAME_INVALID: 'Esse nome de canal não é válido.',
     AUTH_KEY_UNREGISTERED: 'A sessão expirou. Entre de novo nas Configurações.',
     SESSION_REVOKED: 'A sessão foi encerrada pelo Telegram. Entre de novo nas Configurações.',
+    SESSION_EXPIRED: 'A sessão expirou. Entre de novo nas Configurações.',
+    AUTH_KEY_DUPLICATED:
+      'O Telegram encerrou a sessão deste navegador porque ela foi usada em duas conexões ao mesmo tempo (por exemplo, o Learngram aberto em duas abas). Entre de novo nas Configurações.',
+    USER_DEACTIVATED: 'Esta conta do Telegram foi desativada.',
+    USER_DEACTIVATED_BAN: 'Esta conta do Telegram foi banida.',
     'Password is empty': 'Digite a senha.',
   };
   if (map[code]) return map[code];
@@ -504,25 +538,36 @@ const SYNC_CAPTION =
   'Progresso do Learngram: seus cursos e as aulas concluídas. O app usa esta mensagem para levar o progresso ' +
   `aos seus outros aparelhos. Não apague nem edite. ${SYNC_TAG}`;
 
-/** Mensagem com o arquivo de sincronização. `version` muda a cada edição. */
+/** Mensagem com o arquivo de sincronização. `version` é o id do arquivo, que muda a cada gravação. */
 export interface SyncFile {
   msgId: number;
-  version: number;
+  version: string;
 }
+
+/** Outro aparelho gravou o arquivo entre a leitura e a gravação deste: é preciso juntar de novo. */
+export class SyncConflictError extends Error {}
 
 const self = () => new Api.InputPeerSelf();
 const syncMessages = new Map<number, Api.Message>();
 
-function isSyncMessage(m: unknown): m is Api.Message {
-  if (!(m instanceof Api.Message) || m.fwdFrom) return false;
+function syncDocument(m: unknown): Api.Document | undefined {
+  if (!(m instanceof Api.Message) || m.fwdFrom) return undefined;
   const media = m.media;
-  if (!(media instanceof Api.MessageMediaDocument) || !(media.document instanceof Api.Document)) return false;
-  return media.document.attributes.some((a) => a instanceof Api.DocumentAttributeFilename && a.fileName === SYNC_FILE);
+  if (!(media instanceof Api.MessageMediaDocument) || !(media.document instanceof Api.Document)) return undefined;
+  const doc = media.document;
+  return doc.attributes.some((a) => a instanceof Api.DocumentAttributeFilename && a.fileName === SYNC_FILE)
+    ? doc
+    : undefined;
 }
+
+const isSyncMessage = (m: unknown): m is Api.Message => syncDocument(m) !== undefined;
+
+/** Cada gravação sobe um arquivo novo, com id novo: serve de versão sem depender do relógio. */
+const versionOf = (m: Api.Message) => syncDocument(m)!.id.toString();
 
 function remember(m: Api.Message): SyncFile {
   syncMessages.set(m.id, m);
-  return { msgId: m.id, version: m.editDate ?? m.date };
+  return { msgId: m.id, version: versionOf(m) };
 }
 
 /**
@@ -568,8 +613,12 @@ function messageIn(r: Api.TypeUpdates): Api.Message | undefined {
 /**
  * Grava o JSON nas Mensagens Salvas. Com `msgId`, troca o arquivo da mesma mensagem; se ela
  * sumiu ou não puder mais ser editada, envia uma nova (e apaga a antiga).
+ *
+ * Com `expected` (a versão lida antes de juntar), confere logo antes de trocar o arquivo se
+ * outro aparelho gravou nesse meio-tempo e, se gravou, recusa com SyncConflictError em vez de
+ * apagar o que ele enviou.
  */
-export async function uploadSyncFile(json: string, msgId?: number): Promise<SyncFile> {
+export async function uploadSyncFile(json: string, msgId?: number, expected?: string): Promise<SyncFile> {
   const c = await getClient();
   const media = async () =>
     new Api.InputMediaUploadedDocument({
@@ -583,15 +632,27 @@ export async function uploadSyncFile(json: string, msgId?: number): Promise<Sync
     });
 
   let old: number | undefined;
+  let input: Api.InputMediaUploadedDocument | undefined;
   if (msgId) {
+    // Sobe o arquivo antes de conferir: assim sobra só um instante entre a conferência e a troca.
+    input = await media();
+    if (expected !== undefined) {
+      const [now] = await c.getMessages(self(), { ids: [msgId] });
+      if (isSyncMessage(now) && versionOf(now) !== expected) {
+        remember(now);
+        throw new SyncConflictError('Outro aparelho gravou o progresso ao mesmo tempo.');
+      }
+    }
     try {
       const r = await c.invoke(
-        new Api.messages.EditMessage({ peer: self(), id: msgId, media: await media(), message: SYNC_CAPTION }),
+        new Api.messages.EditMessage({ peer: self(), id: msgId, media: input, message: SYNC_CAPTION }),
       );
       const m = messageIn(r);
-      if (m) return remember(m);
+      if (isSyncMessage(m)) return remember(m);
       syncMessages.delete(msgId);
-      return { msgId, version: Math.floor(Date.now() / 1000) };
+      const [edited] = await c.getMessages(self(), { ids: [msgId] });
+      // Sem a versão nova, a próxima sincronização baixa o arquivo de novo, por garantia.
+      return isSyncMessage(edited) ? remember(edited) : { msgId, version: '' };
     } catch (e) {
       const code = (e as { errorMessage?: string }).errorMessage;
       if (code === 'MESSAGE_EDIT_TIME_EXPIRED') old = msgId;
@@ -600,10 +661,12 @@ export async function uploadSyncFile(json: string, msgId?: number): Promise<Sync
     }
   }
 
-  const r = await c.invoke(new Api.messages.SendMedia({ peer: self(), media: await media(), message: SYNC_CAPTION }));
+  const r = await c.invoke(
+    new Api.messages.SendMedia({ peer: self(), media: input ?? (await media()), message: SYNC_CAPTION }),
+  );
   if (old) await deleteSyncFiles([old]).catch(() => {});
   const m = messageIn(r);
-  if (m) return remember(m);
+  if (isSyncMessage(m)) return remember(m);
   const [newest] = (await listSyncFiles()).sort((a, b) => b.msgId - a.msgId);
   if (!newest) throw new Error('Não deu para salvar o progresso nas Mensagens Salvas.');
   return newest;

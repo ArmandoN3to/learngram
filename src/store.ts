@@ -52,8 +52,11 @@ export interface State {
   progress: Record<string, Progress>;
   speed: number;
   autoplay: boolean;
-  /** sincronizar cursos e progresso pelas Mensagens Salvas do Telegram */
-  sync: boolean;
+  /**
+   * Sincronizar cursos e progresso pelas Mensagens Salvas do Telegram. Sem valor, a pessoa ainda
+   * não decidiu neste navegador: o app liga sozinho se outro aparelho já guardou o progresso lá.
+   */
+  sync?: boolean;
 
   setNome: (nome: string) => void;
   setCredentials: (apiId: number, apiHash: string) => void;
@@ -94,7 +97,6 @@ export const useApp = create<State>()(
       progress: {},
       speed: 1,
       autoplay: true,
-      sync: false,
 
       setNome: (nome) => set({ nome: nome.trim() }),
       setCredentials: (apiId, apiHash) => set({ apiId, apiHash }),
@@ -160,7 +162,7 @@ export const useApp = create<State>()(
           courses: [],
           removed: {},
           progress: {},
-          sync: false,
+          sync: undefined,
         }),
     }),
     { name: STORAGE_KEY, version: 1 },

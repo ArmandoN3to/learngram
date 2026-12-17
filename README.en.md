@@ -54,7 +54,7 @@ Many creators publish their own courses in Telegram channels: teachers, communit
 - **Automatic modules**: short messages like "MODULE 2 — DATA STRUCTURES" become section headers.
 - **Materials attached to lessons**: a file posted right after a lesson shows up as that lesson's material.
 - **Saved progress**: completed lessons, exact video position and last lesson watched.
-- **Sync across devices (optional)**: turn it on in **Configurações** (Settings) and your courses and progress go to a file in your Telegram **Saved Messages**. On another computer or browser logged into the same account, turn it on too and pick up where you left off. Still no server: the file stays in your account and never contains your key or session.
+- **Sync across devices (optional)**: turn it on in **Configurações** (Settings) and your courses and progress go to a file in your Telegram **Saved Messages**. On another computer or browser, just log in with the same account: Learngram finds the file, turns sync on there and picks up where you left off. Still no server: the file stays in your account and never contains your key or session.
 - **Full player**: streams straight from Telegram without waiting for the download, 0.75x–2x speed, autoplay next, `Shift+N` / `Shift+P` to navigate, and `Shift+C` to toggle completion without leaving the lesson.
 - **Search and filters** in the lesson list.
 - **Respects protected content**: in channels with "restrict saving content", you can watch but the download buttons are hidden, like in the official apps.
