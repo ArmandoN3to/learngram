@@ -30,7 +30,7 @@ const SECTION_RX =
 
 function cleanLine(line: string) {
   return line
-    .replace(/#\S+/g, ' ')
+    .replace(/(?<![\p{L}\p{N}])#\S+/gu, ' ')
     .replace(/[*_`~|]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
