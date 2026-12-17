@@ -487,18 +487,27 @@ async function resolveRef(key: string): Promise<MediaRef> {
 }
 
 function getRef(key: string) {
-  let p = refs.get(key);
-  if (!p) {
-    p = resolveRef(key);
-    refs.set(key, p);
-    p.catch(() => refs.delete(key));
-  }
+  const hit = refs.get(key);
+  if (hit) return hit;
+  const p = resolveRef(key);
+  refs.set(key, p);
+  p.catch(() => {
+    if (refs.get(key) === p) refs.delete(key);
+  });
   return p;
 }
 
 const CHUNK = 512 * 1024;
 const MAX_CACHED = 48; // ~24 MB em memória
 const chunks = new Map<string, Promise<Uint8Array>>();
+
+// Ao soltar a vez, o cliente que buscava esses pedaços fecha, e o GramJS não rejeita os pedidos que
+// estavam a caminho: eles ficam pendurados. Se a aba retomasse a vez no mesmo trecho do vídeo, ela
+// reaproveitaria esses pedidos e o vídeo travaria. Então esquece tudo e, ao voltar, busca de novo.
+onRelease(async () => {
+  refs.clear();
+  chunks.clear();
+});
 
 async function fetchChunk(ref: MediaRef, offset: number): Promise<Uint8Array> {
   const c = await getClient();
@@ -534,7 +543,10 @@ function loadChunk(key: string, ref: MediaRef, offset: number) {
   }
   const p = fetchChunk(ref, offset);
   chunks.set(ck, p);
-  p.catch(() => chunks.delete(ck));
+  // Só apaga se ainda for este pedido: um antigo que falhe depois não derruba o novo.
+  p.catch(() => {
+    if (chunks.get(ck) === p) chunks.delete(ck);
+  });
   while (chunks.size > MAX_CACHED) chunks.delete(chunks.keys().next().value!);
   return p;
 }
