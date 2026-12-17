@@ -54,6 +54,7 @@ Many creators publish their own courses in Telegram channels: teachers, communit
 - **Automatic modules**: short messages like "MODULE 2 — DATA STRUCTURES" become section headers.
 - **Materials attached to lessons**: a file posted right after a lesson shows up as that lesson's material.
 - **Saved progress**: completed lessons, exact video position and last lesson watched.
+- **Sync across devices (optional)**: turn it on in **Configurações** (Settings) and your courses and progress go to a file in your Telegram **Saved Messages**. On another computer or browser, just log in with the same account: Learngram finds the file, turns sync on there and picks up where you left off. Still no server: the file stays in your account and never contains your key or session.
 - **Full player**: streams straight from Telegram without waiting for the download, 0.75x–2x speed, autoplay next, `Shift+N` / `Shift+P` to navigate, and `Shift+C` to toggle completion without leaving the lesson.
 - **Search and filters** in the lesson list.
 - **Respects protected content**: in channels with "restrict saving content", you can watch but the download buttons are hidden, like in the official apps.
@@ -128,6 +129,8 @@ If my.telegram.org shows "ERROR", turn off VPN/ad-blockers, try a private window
 
 **Keep it safe:** the api_id, api_hash and session give access to your account. Never share them. To revoke access, end the "Learngram" session in Telegram under **Settings → Devices**.
 
+With sync on, the `learngram-progresso.json` message in your Saved Messages holds course names and progress, never the key or the session. To stop, turn sync off in Settings and delete that message if you like.
+
 ## Limitations
 
 - Only **videos, audio and files** posted in the channel are shown. Lessons hosted elsewhere (YouTube, Drive) do not appear as lessons.
@@ -144,9 +147,10 @@ If my.telegram.org shows "ERROR", turn off VPN/ad-blockers, try a private window
 | Video streaming | `public/sw.js`, `src/lib/stream.ts` |
 | Saved state (key, session, courses, progress) | `src/store.ts` (zustand, `localStorage`) |
 | Message and avatar cache | IndexedDB (`idb-keyval`) |
+| Sync across devices (file in Saved Messages) | `src/lib/sync.ts`, `src/lib/syncData.ts` |
 | Demo mode | `vite.demo.config.ts`, `scripts/demo/` |
 | Windows shortcut | `launcher/`, `scripts/criar-atalho.ps1` |
-| Tests | `src/lib/outline.test.ts` (Vitest) |
+| Tests | `src/lib/outline.test.ts`, `src/lib/syncData.test.ts` (Vitest) |
 
 Streaming works like this:
 
