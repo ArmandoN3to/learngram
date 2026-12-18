@@ -11,9 +11,14 @@ import { HashRouter } from 'react-router-dom';
 import { theme } from './theme';
 import { App } from './App';
 import { ensureServiceWorker, installStreamBridge } from './lib/stream';
+import { startSync } from './lib/sync';
+import { startTabLock } from './lib/tabLock';
 
+// Antes de tudo: vê se outra aba do Learngram já está usando o Telegram.
+startTabLock();
 installStreamBridge();
 ensureServiceWorker();
+startSync();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
