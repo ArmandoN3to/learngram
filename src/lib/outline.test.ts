@@ -43,6 +43,17 @@ describe('captionLine', () => {
     expect(captionLine('---\n🔥🔥\nTítulo')).toBe('Título');
   });
 
+  it('remove hashtags sem cortar nomes de linguagens ou notas musicais', () => {
+    expect(captionLine('#aula_08\n**C#8 e F#7** #curso')).toBe('C#8 e F#7');
+    expect(captionLine('**#aula_08**\nAula 8')).toBe('Aula 8');
+  });
+
+  it('remove hashtags depois de pontuação ou emoji', () => {
+    expect(captionLine('Aula 1 (#python)')).toBe('Aula 1 (');
+    expect(captionLine('Aula 1,#tag')).toBe('Aula 1,');
+    expect(captionLine('🔥#aula01 Variáveis')).toBe('🔥 Variáveis');
+  });
+
   it('devolve vazio quando não há texto', () => {
     expect(captionLine('')).toBe('');
     expect(captionLine('***\n#tag')).toBe('');
