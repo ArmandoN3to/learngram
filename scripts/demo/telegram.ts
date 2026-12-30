@@ -30,9 +30,10 @@ export class LoginFlow {
 }
 
 export async function testCredentials(_apiId: number, _apiHash: string) {}
-export async function logout() {
+export async function logout(): Promise<boolean> {
   localStorage.removeItem('learngram');
   location.reload();
+  return true;
 }
 
 // ---------- canais ----------

@@ -19,6 +19,7 @@ import { Logo } from './components/Logo';
 import { useApp } from './store';
 import { useTab } from './lib/tabLock';
 import { canConnect } from './lib/tabLockState';
+import { disconnect } from './lib/disconnect';
 import { Boas } from './pages/Boas';
 import { OutraAba } from './pages/OutraAba';
 
@@ -92,8 +93,7 @@ function AccountMenu() {
             color="red"
             leftSection={<IconLogout size={16} />}
             onClick={async () => {
-              const { logout } = await import('./lib/telegram');
-              await logout();
+              await disconnect();
               navigate('/');
             }}
           >

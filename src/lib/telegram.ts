@@ -66,10 +66,24 @@ function build(apiId: number, apiHash: string, session = '') {
   return c;
 }
 
+const CONNECT_MS = 30_000;
+const LOGOUT_MS = 8_000;
+
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>;
+  const limit = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('WebSocket connection timed out')), ms);
+  });
+  return Promise.race([p, limit]).finally(() => clearTimeout(timer));
+}
+
 async function connectOrFail(c: TabClient) {
-  if (await c.connect()) return;
-  await retire(c);
-  throw new Error('WebSocket connection failed');
+  try {
+    if (!(await withTimeout(c.connect(), CONNECT_MS))) throw new Error('WebSocket connection failed');
+  } catch (e) {
+    await retire(c);
+    throw e;
+  }
 }
 
 let clientPromise: Promise<TabClient> | null = null;
@@ -119,7 +133,7 @@ export function getClient(): Promise<TabClient> {
     }
     try {
       await connectOrFail(c);
-      if (await c.isUserAuthorized()) return c;
+      if (await withTimeout(c.isUserAuthorized(), CONNECT_MS)) return c;
     } catch (e) {
       await retire(c);
       if (!DEAD_SESSION.has(errorCode(e))) throw e;
@@ -180,7 +194,7 @@ export function friendlyError(e: unknown): string {
   };
   if (map[code]) return map[code];
   if (/Not connected|WebSocket|websocket/i.test(code))
-    return 'Sem conexão com o Telegram. Verifique sua internet e desligue VPN ou bloqueador de anúncios, se houver, e tente de novo.';
+    return 'Sem conexão com o Telegram. Verifique sua internet e tente de novo. Redes de empresa ou escola, VPN e bloqueadores de anúncios podem barrar o Telegram.';
   return code;
 }
 
@@ -289,16 +303,20 @@ export async function testCredentials(apiId: number, apiHash: string) {
   }
 }
 
-export async function logout() {
+export async function logout(): Promise<boolean> {
+  let ended = true;
   try {
-    const c = await getClient();
-    await c.invoke(new Api.auth.LogOut());
-    await retire(c);
-  } catch {
-    /* sessão já inválida: só limpa */
+    await withTimeout(
+      getClient().then((c) => c.invoke(new Api.auth.LogOut())),
+      LOGOUT_MS,
+    );
+  } catch (e) {
+    ended = e instanceof NotConnectedError || DEAD_SESSION.has(errorCode(e));
   }
   clientPromise = null;
+  live.forEach((c) => void retire(c));
   useApp.getState().setSession(undefined, undefined);
+  return ended;
 }
 
 // ---------- canais ----------

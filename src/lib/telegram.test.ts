@@ -1,0 +1,129 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const fake = vi.hoisted(() => ({
+  connect: (): Promise<boolean> => Promise.resolve(true),
+  authorized: (): Promise<boolean> => Promise.resolve(true),
+  invoke: (): Promise<unknown> => Promise.resolve(true),
+  invoked: [] as string[],
+  destroyed: 0,
+}));
+
+vi.mock('telegram', async (original) => {
+  class TelegramClient {
+    _exportedSenderPromises = new Map();
+    setLogLevel() {}
+    connect() {
+      return fake.connect();
+    }
+    isUserAuthorized() {
+      return fake.authorized();
+    }
+    invoke(request: { className: string }) {
+      fake.invoked.push(request.className);
+      return fake.invoke();
+    }
+    async destroy() {
+      fake.destroyed++;
+    }
+    _borrowExportedSender() {
+      return Promise.resolve(undefined);
+    }
+  }
+  return { ...(await original<typeof import('telegram')>()), TelegramClient };
+});
+
+vi.mock('telegram/sessions', () => ({
+  StringSession: class {
+    save() {
+      return 'sessao';
+    }
+  },
+}));
+
+const never = () => new Promise<never>(() => {});
+const rpcError = (errorMessage: string) => Object.assign(new Error(errorMessage), { errorMessage });
+
+async function open() {
+  vi.resetModules();
+  const { useApp } = await import('../store');
+  const tg = await import('./telegram');
+  useApp.setState({ apiId: 1, apiHash: 'x', session: 'sessao', me: { name: 'Ana' } });
+  return { tg, session: () => useApp.getState().session };
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  fake.connect = () => Promise.resolve(true);
+  fake.authorized = () => Promise.resolve(true);
+  fake.invoke = () => Promise.resolve(true);
+  fake.invoked = [];
+  fake.destroyed = 0;
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('getClient', () => {
+  it('avisa que está sem conexão quando o WebSocket não abre e mantém a sessão', async () => {
+    fake.connect = () => Promise.resolve(false);
+    const { tg, session } = await open();
+    const error = await tg.getClient().catch((e: unknown) => e);
+    expect(tg.friendlyError(error)).toMatch(/^Sem conexão com o Telegram/);
+    expect(fake.destroyed).toBeGreaterThan(0);
+    expect(session()).toBe('sessao');
+  });
+
+  it('desiste quando a conexão nunca responde, antes dos 90 s do service worker', async () => {
+    fake.connect = never;
+    const { tg, session } = await open();
+    const result = tg.getClient().catch((e: unknown) => e);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(tg.friendlyError(await result)).toMatch(/^Sem conexão com o Telegram/);
+    expect(session()).toBe('sessao');
+  });
+
+  it('conecta de novo na tentativa seguinte', async () => {
+    fake.connect = () => Promise.resolve(false);
+    const { tg } = await open();
+    await expect(tg.getClient()).rejects.toThrow();
+    fake.connect = () => Promise.resolve(true);
+    await expect(tg.getClient()).resolves.toBeDefined();
+  });
+});
+
+describe('logout', () => {
+  it('encerra a sessão no Telegram e limpa o navegador', async () => {
+    const { tg, session } = await open();
+    await expect(tg.logout()).resolves.toBe(true);
+    expect(fake.invoked).toEqual(['auth.LogOut']);
+    expect(fake.destroyed).toBe(1);
+    expect(session()).toBeUndefined();
+  });
+
+  it('limpa o navegador mesmo quando a conexão nunca responde', async () => {
+    fake.connect = never;
+    const { tg, session } = await open();
+    const result = tg.logout();
+    await vi.advanceTimersByTimeAsync(10_000);
+    await expect(result).resolves.toBe(false);
+    expect(fake.destroyed).toBe(1);
+    expect(session()).toBeUndefined();
+  });
+
+  it('limpa o navegador quando o pedido para sair fica sem resposta', async () => {
+    fake.invoke = never;
+    const { tg, session } = await open();
+    const result = tg.logout();
+    await vi.advanceTimersByTimeAsync(10_000);
+    await expect(result).resolves.toBe(false);
+    expect(session()).toBeUndefined();
+  });
+
+  it('não pede para encerrar uma sessão que o Telegram já encerrou', async () => {
+    fake.invoke = () => Promise.reject(rpcError('SESSION_REVOKED'));
+    const { tg, session } = await open();
+    await expect(tg.logout()).resolves.toBe(true);
+    expect(session()).toBeUndefined();
+  });
+});
