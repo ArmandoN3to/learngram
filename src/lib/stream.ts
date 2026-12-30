@@ -5,6 +5,7 @@
  */
 import { notifications } from '@mantine/notifications';
 import type { readRange as ReadRange } from './telegram';
+import { OTHER_TAB_MESSAGE, tabCanConnect } from './tabLock';
 
 /** O GramJS é pesado: só carrega na primeira vez que um vídeo ou arquivo pede bytes. */
 const telegram = () => import('./telegram');
@@ -22,6 +23,9 @@ export function installStreamBridge() {
     if (!d || d.type !== 'chunk') return;
     const sw = e.source as ServiceWorker | null;
     const reply = (msg: object, transfer: Transferable[] = []) => sw?.postMessage({ ...msg, reqId: d.reqId }, transfer);
+    // Só a aba com a vez busca bytes no Telegram. O worker pergunta a todas as abas quando não
+    // sabe de qual veio o pedido (um download, por exemplo) e fica com a resposta da dona.
+    if (!tabCanConnect()) return reply({ error: OTHER_TAB_MESSAGE, otherTab: true });
     try {
       const r = await readRange(d.key, d.start, d.end);
       const buf = r.bytes.buffer as ArrayBuffer;

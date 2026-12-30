@@ -17,7 +17,10 @@ import { IconBrandTelegram, IconLogout, IconMoon, IconSettings, IconSun, IconBoo
 import { Link, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { Logo } from './components/Logo';
 import { useApp } from './store';
+import { useTab } from './lib/tabLock';
+import { canConnect } from './lib/tabLockState';
 import { Boas } from './pages/Boas';
+import { OutraAba } from './pages/OutraAba';
 
 // Cada página vira um arquivo à parte, e o GramJS (a maior dependência) só carrega quando
 // uma delas precisa dele. A primeira tela abre sem esperar o cliente do Telegram.
@@ -104,6 +107,11 @@ function AccountMenu() {
 
 export function App() {
   const nome = useApp((s) => s.nome);
+  const tab = useTab();
+  // Abrindo: num instante se sabe se outra aba já está usando o Telegram.
+  if (tab.role === 'checking') return null;
+  // Outra aba do Learngram está com a vez: esta só mostra o aviso, sem tocar aula nem sincronizar.
+  if (!canConnect(tab)) return <OutraAba />;
   // configuração inicial: antes de tudo, a pessoa diz o nome
   if (!nome) return <Boas />;
   return (

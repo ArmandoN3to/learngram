@@ -18,6 +18,8 @@ export interface Course {
   nameSource: FonteNome;
   sections: boolean;
   stats?: { lessons: number; files: number };
+  /** quando a pessoa mudou a organização do curso (a sincronização fica com a mudança mais nova) */
+  updatedAt?: number;
 }
 
 export interface Progress {
@@ -25,6 +27,10 @@ export interface Progress {
   pos: Record<string, number>;
   last?: number;
   lastAt?: number;
+  /** quando cada aula foi marcada ou desmarcada como concluída */
+  doneAt?: Record<string, number>;
+  /** quando cada posição do vídeo foi salva */
+  posAt?: Record<string, number>;
 }
 
 export interface Me {
@@ -33,7 +39,7 @@ export interface Me {
   phone?: string;
 }
 
-interface State {
+export interface State {
   /** nome que a pessoa informou na configuração inicial */
   nome?: string;
   apiId?: number;
@@ -41,9 +47,16 @@ interface State {
   session?: string;
   me?: Me;
   courses: Course[];
+  /** cursos removidos e quando, para a remoção chegar aos outros aparelhos */
+  removed: Record<string, number>;
   progress: Record<string, Progress>;
   speed: number;
   autoplay: boolean;
+  /**
+   * Sincronizar cursos e progresso pelas Mensagens Salvas do Telegram. Sem valor, a pessoa ainda
+   * não decidiu neste navegador: o app liga sozinho se outro aparelho já guardou o progresso lá.
+   */
+  sync?: boolean;
 
   setNome: (nome: string) => void;
   setCredentials: (apiId: number, apiHash: string) => void;
@@ -56,6 +69,7 @@ interface State {
   setLast: (courseId: string, msgId: number) => void;
   setSpeed: (s: number) => void;
   setAutoplay: (a: boolean) => void;
+  setSync: (on: boolean) => void;
   resetAll: () => void;
 }
 
@@ -79,6 +93,7 @@ export const useApp = create<State>()(
   persist(
     (set) => ({
       courses: [],
+      removed: {},
       progress: {},
       speed: 1,
       autoplay: true,
@@ -98,12 +113,20 @@ export const useApp = create<State>()(
               },
         ),
       updateCourse: (id, patch) =>
-        set((s) => ({ courses: s.courses.map((c) => (c.id === id ? { ...c, ...patch } : c)) })),
+        set((s) => {
+          // O resumo (stats) é calculado de novo em cada aparelho: não conta como mudança da pessoa.
+          const stamp = Object.keys(patch).some((k) => k !== 'stats') ? { updatedAt: Date.now() } : {};
+          return { courses: s.courses.map((c) => (c.id === id ? { ...c, ...patch, ...stamp } : c)) };
+        }),
       removeCourse: (id) =>
         set((s) => {
           const progress = { ...s.progress };
           delete progress[id];
-          return { courses: s.courses.filter((c) => c.id !== id), progress };
+          return {
+            courses: s.courses.filter((c) => c.id !== id),
+            progress,
+            removed: { ...s.removed, [id]: Date.now() },
+          };
         }),
       setDone: (courseId, msgId, done) =>
         set((s) => {
@@ -111,12 +134,15 @@ export const useApp = create<State>()(
           const d = { ...p.done };
           if (done) d[msgId] = true;
           else delete d[msgId];
-          return { progress: { ...s.progress, [courseId]: { ...p, done: d } } };
+          const doneAt = { ...p.doneAt, [msgId]: Date.now() };
+          return { progress: { ...s.progress, [courseId]: { ...p, done: d, doneAt } } };
         }),
       setPos: (courseId, msgId, secs) =>
         set((s) => {
           const p = s.progress[courseId] ?? emptyProgress();
-          return { progress: { ...s.progress, [courseId]: { ...p, pos: { ...p.pos, [msgId]: secs } } } };
+          const pos = { ...p.pos, [msgId]: secs };
+          const posAt = { ...p.posAt, [msgId]: Date.now() };
+          return { progress: { ...s.progress, [courseId]: { ...p, pos, posAt } } };
         }),
       setLast: (courseId, msgId) =>
         set((s) => {
@@ -125,6 +151,7 @@ export const useApp = create<State>()(
         }),
       setSpeed: (speed) => set({ speed }),
       setAutoplay: (autoplay) => set({ autoplay }),
+      setSync: (sync) => set({ sync }),
       resetAll: () =>
         set({
           nome: undefined,
@@ -133,7 +160,9 @@ export const useApp = create<State>()(
           session: undefined,
           me: undefined,
           courses: [],
+          removed: {},
           progress: {},
+          sync: undefined,
         }),
     }),
     { name: STORAGE_KEY, version: 1 },

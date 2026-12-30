@@ -239,3 +239,53 @@ export async function readRange(key: string, start: number, end?: number) {
   const last = Math.min(end ?? start + 1024 * 1024 - 1, total - 1);
   return { bytes: all.slice(start, last + 1), total, mime: 'video/mp4' };
 }
+
+// ---------- sincronização ----------
+
+/**
+ * No modo demonstração, as "Mensagens Salvas" ficam no localStorage. Para simular outro
+ * aparelho, edite a chave `learngram-demo-salvas` no DevTools e clique em "Sincronizar agora".
+ */
+export const SYNC_FILE = 'learngram-progresso.json';
+const SALVAS = 'learngram-demo-salvas';
+
+export interface SyncFile {
+  msgId: number;
+  version: string;
+}
+
+export class SyncConflictError extends Error {}
+
+interface Salva extends SyncFile {
+  json: string;
+}
+
+const salva = (): Salva | null => {
+  const s = JSON.parse(localStorage.getItem(SALVAS) ?? 'null') as Salva | null;
+  // Editado à mão no DevTools com outra versão (ou um número): vale como versão nova.
+  return s && { ...s, version: String(s.version) };
+};
+
+export async function listSyncFiles(_knownId?: number, _search = true): Promise<SyncFile[]> {
+  await new Promise((r) => setTimeout(r, 400));
+  const s = salva();
+  return s ? [{ msgId: s.msgId, version: s.version }] : [];
+}
+
+export async function downloadSyncFile(_msgId: number): Promise<string> {
+  const s = salva();
+  if (!s) throw new Error('O arquivo de sincronização foi apagado das Mensagens Salvas.');
+  return s.json;
+}
+
+export async function uploadSyncFile(json: string, msgId?: number, expected?: string): Promise<SyncFile> {
+  await new Promise((r) => setTimeout(r, 400));
+  const atual = salva();
+  if (msgId && expected !== undefined && atual && atual.version !== expected)
+    throw new SyncConflictError('Outro aparelho gravou o progresso ao mesmo tempo.');
+  const s: Salva = { msgId: msgId ?? 1, version: `${Date.now()}-${Math.random().toString(36).slice(2)}`, json };
+  localStorage.setItem(SALVAS, JSON.stringify(s));
+  return { msgId: s.msgId, version: s.version };
+}
+
+export async function deleteSyncFiles(_ids: number[]) {}

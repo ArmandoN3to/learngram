@@ -198,6 +198,12 @@ function LessonView({
   useHotkeys([
     ['shift+N', () => next && onGo(next.item.id)],
     ['shift+P', () => prev && onGo(prev.item.id)],
+    [
+      'shift+C',
+      (event) => {
+        if (!event.repeat) setDone(course.id, lesson.item.id, !done);
+      },
+    ],
   ]);
 
   return (
@@ -236,17 +242,19 @@ function LessonView({
               <IconChevronLeft size={18} />
             </ActionIcon>
           </Tooltip>
-          <Button
-            variant={done ? 'light' : 'filled'}
-            color={done ? 'green' : undefined}
-            leftSection={done ? <IconCircleCheck size={18} /> : <IconCheck size={18} />}
-            onClick={() => {
-              setDone(course.id, lesson.item.id, !done);
-              if (!done && next) onGo(next.item.id);
-            }}
-          >
-            {done ? 'Concluída' : next ? 'Concluir e ir para a próxima' : 'Marcar como concluída'}
-          </Button>
+          <Tooltip label="Alternar conclusão (Shift+C)" events={{ hover: true, focus: true, touch: false }}>
+            <Button
+              variant={done ? 'light' : 'filled'}
+              color={done ? 'green' : undefined}
+              leftSection={done ? <IconCircleCheck size={18} /> : <IconCheck size={18} />}
+              onClick={() => {
+                setDone(course.id, lesson.item.id, !done);
+                if (!done && next) onGo(next.item.id);
+              }}
+            >
+              {done ? 'Concluída' : next ? 'Concluir e ir para a próxima' : 'Marcar como concluída'}
+            </Button>
+          </Tooltip>
           <Tooltip label="Próxima aula (Shift+N)">
             <ActionIcon
               variant="default"

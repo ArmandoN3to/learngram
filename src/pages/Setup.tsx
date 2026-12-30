@@ -12,11 +12,13 @@ import {
   CopyButton,
   Group,
   List,
+  Loader,
   Modal,
   PasswordInput,
   PinInput,
   Stack,
   Stepper,
+  Switch,
   Text,
   TextInput,
   Title,
@@ -26,11 +28,14 @@ import {
   IconArrowLeft,
   IconArrowRight,
   IconCheck,
+  IconCloudCheck,
+  IconCloudExclamation,
   IconCopy,
   IconExternalLink,
   IconKey,
   IconLock,
   IconLogin2,
+  IconRefresh,
   IconShieldLock,
   IconTrash,
 } from '@tabler/icons-react';
@@ -39,6 +44,7 @@ import { useNavigate } from 'react-router-dom';
 import { clear } from 'idb-keyval';
 import { useApp } from '../store';
 import { LoginFlow, friendlyError, logout, testCredentials } from '../lib/telegram';
+import { syncNow, useSyncStatus } from '../lib/sync';
 import { NOME_MAX } from './Boas';
 
 function PrivacyNote() {
@@ -46,8 +52,8 @@ function PrivacyNote() {
     <Alert variant="light" color="gray" icon={<IconShieldLock size={18} />} radius="lg">
       <Text fz="sm">
         O Learngram não tem servidor. Sua chave, sua sessão e seu progresso ficam guardados <b>só neste navegador</b>, e
-        o navegador fala direto com o Telegram. A sessão dá acesso à sua conta: não use o Learngram em computador
-        compartilhado.
+        o navegador fala direto com o Telegram. Com a sincronização ligada, os cursos e o progresso também vão para as
+        suas Mensagens Salvas. A sessão dá acesso à sua conta: não use o Learngram em computador compartilhado.
       </Text>
     </Alert>
   );
@@ -354,6 +360,85 @@ function Perfil() {
   );
 }
 
+/** "hoje às 14:32", "ontem às 09:10" ou "em 12/12/2026 às 18:00". */
+function fmtWhen(ts: number) {
+  const d = new Date(ts);
+  const time = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const day = (x: Date) => x.toDateString();
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  if (day(d) === day(new Date())) return `hoje às ${time}`;
+  if (day(d) === day(yesterday)) return `ontem às ${time}`;
+  return `em ${d.toLocaleDateString('pt-BR')} às ${time}`;
+}
+
+function SyncCard() {
+  const on = useApp((s) => s.sync);
+  const setSync = useApp((s) => s.setSync);
+  const { state, lastAt, error } = useSyncStatus();
+  const failed = state === 'error';
+
+  return (
+    <Card padding="lg">
+      <Group justify="space-between" wrap="nowrap" align="flex-start">
+        <Box>
+          <Text fw={600}>Sincronizar entre aparelhos</Text>
+          <Text c="dimmed" fz="sm" mt={4}>
+            Guarda seus cursos e o progresso num arquivo nas <b>Mensagens Salvas</b> do seu Telegram. Em outro navegador
+            ou computador, é só entrar com a mesma conta: o Learngram acha o arquivo, liga a sincronização lá e continua
+            de onde você parou. A chave e a sessão nunca vão para o arquivo.
+          </Text>
+        </Box>
+        <Switch
+          size="md"
+          mt={2}
+          checked={!!on}
+          onChange={(e) => setSync(e.currentTarget.checked)}
+          aria-label="Sincronizar entre aparelhos"
+        />
+      </Group>
+
+      {on && (
+        <Group justify="space-between" mt="md" gap="sm">
+          <Group gap={8} wrap="nowrap">
+            {state === 'syncing' ? (
+              <Loader size={14} />
+            ) : failed ? (
+              <IconCloudExclamation size={18} color="var(--mantine-color-red-6)" />
+            ) : (
+              <IconCloudCheck size={18} color="var(--mantine-color-dimmed)" />
+            )}
+            <Text fz="sm" c={failed ? 'red' : 'dimmed'}>
+              {state === 'syncing'
+                ? 'Sincronizando…'
+                : failed
+                  ? 'A última sincronização falhou.'
+                  : lastAt
+                    ? `Sincronizado ${fmtWhen(lastAt)}`
+                    : 'Ainda não sincronizado'}
+            </Text>
+          </Group>
+          <Button
+            size="compact-sm"
+            variant="light"
+            leftSection={<IconRefresh size={14} />}
+            disabled={state === 'syncing'}
+            onClick={() => syncNow()}
+          >
+            Sincronizar agora
+          </Button>
+        </Group>
+      )}
+
+      {on && failed && error && (
+        <Alert color="red" variant="light" mt="sm" icon={<IconAlertTriangle size={18} />}>
+          <Text fz="sm">{error}</Text>
+        </Alert>
+      )}
+    </Card>
+  );
+}
+
 function Connected() {
   const me = useApp((s) => s.me)!;
   const apiId = useApp((s) => s.apiId);
@@ -397,6 +482,8 @@ function Connected() {
         </Group>
       </Card>
 
+      <SyncCard />
+
       <Card padding="lg">
         <Text fw={600} mb={4}>
           Chave em uso
@@ -421,10 +508,17 @@ function Connected() {
           <Box>
             <Text fw={600}>Apagar tudo deste navegador</Text>
             <Text c="dimmed" fz="sm">
-              Remove chave, sessão, cursos e progresso. Seus canais no Telegram não mudam.
+              Remove chave, sessão, cursos e progresso. Seus canais no Telegram não mudam, nem a cópia sincronizada nas
+              Mensagens Salvas, se houver.
             </Text>
           </Box>
-          <Button variant="default" color="red" leftSection={<IconTrash size={16} />} onClick={() => setConfirm(true)}>
+          <Button
+            variant="default"
+            color="red"
+            leftSection={<IconTrash size={16} />}
+            onClick={() => setConfirm(true)}
+            style={{ flexShrink: 0 }}
+          >
             Apagar
           </Button>
         </Group>

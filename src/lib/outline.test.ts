@@ -43,6 +43,17 @@ describe('captionLine', () => {
     expect(captionLine('---\n🔥🔥\nTítulo')).toBe('Título');
   });
 
+  it('remove hashtags sem cortar nomes de linguagens ou notas musicais', () => {
+    expect(captionLine('#aula_08\n**C#8 e F#7** #curso')).toBe('C#8 e F#7');
+    expect(captionLine('**#aula_08**\nAula 8')).toBe('Aula 8');
+  });
+
+  it('remove hashtags depois de pontuação ou emoji', () => {
+    expect(captionLine('Aula 1 (#python)')).toBe('Aula 1 (');
+    expect(captionLine('Aula 1,#tag')).toBe('Aula 1,');
+    expect(captionLine('🔥#aula01 Variáveis')).toBe('🔥 Variáveis');
+  });
+
   it('devolve vazio quando não há texto', () => {
     expect(captionLine('')).toBe('');
     expect(captionLine('***\n#tag')).toBe('');
@@ -148,6 +159,32 @@ describe('buildOutline: ordem de postagem com módulos', () => {
     const sections = o.entries.filter((e) => e.type === 'section').map((e) => e.type === 'section' && e.title);
     // "AVISO IMPORTANTE" vira módulo, mas fica vazio e é removido.
     expect(sections).toEqual(['MÓDULO 1 — INTRODUÇÃO', 'Módulo 2: Estruturas']);
+  });
+
+  it('reconhece títulos de módulos em inglês e espanhol', () => {
+    const titulos = [
+      'Module 2',
+      'chapter 3',
+      'Section 1',
+      'Unit 5',
+      'Week 4',
+      'Part 2',
+      'Lesson 7',
+      'Sección 1',
+      'Seccion 2',
+      'Lección 3',
+      'Leccion 4',
+      'Capítulo 5',
+      'Capitulo 6',
+    ];
+    const entradas = titulos.flatMap((titulo) => [texto(titulo), video('Introdução')]);
+    expect(buildOutline(entradas, curso()).lessons.map((aula) => aula.section)).toEqual(titulos);
+  });
+
+  it('ignora palavras parecidas e lições sem número', () => {
+    for (const titulo of ['Department news', 'Partial results', 'Lesson plan', 'Lección de hoy']) {
+      expect(buildOutline([texto(titulo), video('Introdução')], curso()).hasSections).toBe(false);
+    }
   });
 
   it('liga o material à aula postada logo antes', () => {

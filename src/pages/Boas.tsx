@@ -27,7 +27,8 @@ async function criarAtalho(): Promise<Atalho> {
   }
 }
 
-function Moldura({ children }: { children: React.ReactNode }) {
+/** Cartão no meio da tela, das telas que aparecem antes do app (boas-vindas, aviso de outra aba). */
+export function Moldura({ children }: { children: React.ReactNode }) {
   return (
     <Box pos="relative" mih="100dvh" style={{ overflow: 'hidden' }}>
       <div className="hero-glow" />
