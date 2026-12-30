@@ -61,9 +61,29 @@ function build(apiId: number, apiHash: string, session = '') {
     langCode: 'pt',
     systemLangCode: 'pt-BR',
   });
-  c.setLogLevel(LogLevel.ERROR);
+  c.setLogLevel(import.meta.env.DEV ? LogLevel.ERROR : LogLevel.NONE);
   live.add(c);
   return c;
+}
+
+const CONNECT_MS = 30_000;
+const LOGOUT_MS = 8_000;
+
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>;
+  const limit = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('WebSocket connection timed out')), ms);
+  });
+  return Promise.race([p, limit]).finally(() => clearTimeout(timer));
+}
+
+async function connectOrFail(c: TabClient) {
+  try {
+    if (!(await withTimeout(c.connect(), CONNECT_MS))) throw new Error('WebSocket connection failed');
+  } catch (e) {
+    await retire(c);
+    throw e;
+  }
 }
 
 let clientPromise: Promise<TabClient> | null = null;
@@ -112,8 +132,8 @@ export function getClient(): Promise<TabClient> {
       throw new NotConnectedError('A sessão salva estava corrompida. Entre de novo nas Configurações.');
     }
     try {
-      await c.connect();
-      if (await c.isUserAuthorized()) return c;
+      await connectOrFail(c);
+      if (await withTimeout(c.isUserAuthorized(), CONNECT_MS)) return c;
     } catch (e) {
       await retire(c);
       if (!DEAD_SESSION.has(errorCode(e))) throw e;
@@ -174,7 +194,7 @@ export function friendlyError(e: unknown): string {
   };
   if (map[code]) return map[code];
   if (/Not connected|WebSocket|websocket/i.test(code))
-    return 'Sem conexão com o Telegram. Verifique sua internet e tente de novo.';
+    return 'Sem conexão com o Telegram. Verifique sua internet e tente de novo. Redes de empresa ou escola, VPN e bloqueadores de anúncios podem barrar o Telegram.';
   return code;
 }
 
@@ -204,7 +224,14 @@ export class LoginFlow {
 
   async sendCode(phone: string) {
     await ensureOwner();
-    if (!this.c.connected) await this.c.connect();
+    if (!this.c.connected) {
+      try {
+        await connectOrFail(this.c);
+      } catch (e) {
+        this.c = build(this.apiId, this.apiHash);
+        throw e;
+      }
+    }
     this.phone = phone.replace(/[^\d+]/g, '');
     const r = await this.c.sendCode({ apiId: this.apiId, apiHash: this.apiHash }, this.phone);
     this.hash = r.phoneCodeHash;
@@ -269,23 +296,27 @@ export async function testCredentials(apiId: number, apiHash: string) {
   await ensureOwner();
   const c = build(apiId, apiHash);
   try {
-    await c.connect();
+    await connectOrFail(c);
     await c.invoke(new Api.help.GetConfig());
   } finally {
     await retire(c);
   }
 }
 
-export async function logout() {
+export async function logout(): Promise<boolean> {
+  let ended = true;
   try {
-    const c = await getClient();
-    await c.invoke(new Api.auth.LogOut());
-    await retire(c);
-  } catch {
-    /* sessão já inválida: só limpa */
+    await withTimeout(
+      getClient().then((c) => c.invoke(new Api.auth.LogOut())),
+      LOGOUT_MS,
+    );
+  } catch (e) {
+    ended = e instanceof NotConnectedError || DEAD_SESSION.has(errorCode(e));
   }
   clientPromise = null;
+  live.forEach((c) => void retire(c));
   useApp.getState().setSession(undefined, undefined);
+  return ended;
 }
 
 // ---------- canais ----------

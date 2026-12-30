@@ -43,7 +43,8 @@ import { notifications } from '@mantine/notifications';
 import { useNavigate } from 'react-router-dom';
 import { clear } from 'idb-keyval';
 import { useApp } from '../store';
-import { LoginFlow, friendlyError, logout, testCredentials } from '../lib/telegram';
+import { LoginFlow, friendlyError, testCredentials } from '../lib/telegram';
+import { disconnect } from '../lib/disconnect';
 import { syncNow, useSyncStatus } from '../lib/sync';
 import { NOME_MAX } from './Boas';
 
@@ -445,6 +446,13 @@ function Connected() {
   const resetAll = useApp((s) => s.resetAll);
   const navigate = useNavigate();
   const [confirm, setConfirm] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+
+  const leave = async () => {
+    setLeaving(true);
+    await disconnect();
+    setLeaving(false);
+  };
 
   return (
     <Stack gap="lg">
@@ -468,15 +476,7 @@ function Connected() {
               </Text>
             </Box>
           </Group>
-          <Button
-            variant="light"
-            color="red"
-            leftSection={<IconLogin2 size={16} />}
-            onClick={async () => {
-              await logout();
-              notifications.show({ message: 'Telegram desconectado deste navegador.' });
-            }}
-          >
+          <Button variant="light" color="red" leftSection={<IconLogin2 size={16} />} loading={leaving} onClick={leave}>
             Desconectar
           </Button>
         </Group>
@@ -534,8 +534,9 @@ function Connected() {
           </Button>
           <Button
             color="red"
+            loading={leaving}
             onClick={async () => {
-              await logout();
+              await leave();
               await clear();
               resetAll();
               setConfirm(false);
