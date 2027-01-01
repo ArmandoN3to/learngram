@@ -182,6 +182,7 @@ function StepLogin({ apiId, apiHash, onBack }: { apiId: number; apiHash: string;
   const [stage, setStage] = useState<'phone' | 'code' | 'password'>('phone');
   const [phone, setPhone] = useState('+55 ');
   const [code, setCode] = useState('');
+  const [codeLength, setCodeLength] = useState(5);
   const [password, setPassword] = useState('');
   const [hint, setHint] = useState<string | undefined>();
   const [viaApp, setViaApp] = useState(true);
@@ -221,7 +222,9 @@ function StepLogin({ apiId, apiHash, onBack }: { apiId: number; apiHash: string;
 
   const sendCode = () =>
     run(async () => {
-      setViaApp(await flow.current!.sendCode(phone));
+      const sent = await flow.current!.sendCode(phone);
+      setViaApp(sent.viaApp);
+      setCodeLength(sent.length);
       setStage('code');
       setCode('');
     });
@@ -269,8 +272,9 @@ function StepLogin({ apiId, apiHash, onBack }: { apiId: number; apiHash: string;
             )}
           </Text>
           <PinInput
-            length={5}
+            length={codeLength}
             size="lg"
+            styles={{ root: { maxWidth: '100%' }, pinInput: { minWidth: 0 } }}
             type="number"
             oneTimeCode
             autoFocus
@@ -312,7 +316,7 @@ function StepLogin({ apiId, apiHash, onBack }: { apiId: number; apiHash: string;
           </Button>
         )}
         {stage === 'code' && (
-          <Button loading={busy} onClick={() => submitCode()} disabled={code.length < 5}>
+          <Button loading={busy} onClick={() => submitCode()} disabled={code.length < codeLength}>
             Entrar
           </Button>
         )}

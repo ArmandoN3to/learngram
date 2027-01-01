@@ -208,6 +208,13 @@ function meInfo(u: Api.User): Me {
   };
 }
 
+export interface SentCode {
+  viaApp: boolean;
+  length: number;
+}
+
+const DEFAULT_CODE_LENGTH = 5;
+
 /** Passo a passo do login: enviar código → confirmar código → (senha, se houver). */
 export class LoginFlow {
   private c: TabClient;
@@ -222,7 +229,7 @@ export class LoginFlow {
     this.c = build(apiId, apiHash);
   }
 
-  async sendCode(phone: string) {
+  async sendCode(phone: string): Promise<SentCode> {
     await ensureOwner();
     if (!this.c.connected) {
       try {
@@ -233,9 +240,30 @@ export class LoginFlow {
       }
     }
     this.phone = phone.replace(/[^\d+]/g, '');
-    const r = await this.c.sendCode({ apiId: this.apiId, apiHash: this.apiHash }, this.phone);
+    const r = await this.requestCode();
     this.hash = r.phoneCodeHash;
-    return r.isCodeViaApp;
+    return {
+      viaApp: r.type instanceof Api.auth.SentCodeTypeApp,
+      length: ('length' in r.type && r.type.length) || DEFAULT_CODE_LENGTH,
+    };
+  }
+
+  private async requestCode(retry = true): Promise<Api.auth.SentCode> {
+    try {
+      const r = await this.c.invoke(
+        new Api.auth.SendCode({
+          phoneNumber: this.phone,
+          apiId: this.apiId,
+          apiHash: this.apiHash,
+          settings: new Api.CodeSettings({}),
+        }),
+      );
+      if (r instanceof Api.auth.SentCodeSuccess) throw new Error('logged in right after sending the code');
+      return r;
+    } catch (e) {
+      if (retry && errorCode(e) === 'AUTH_RESTART') return this.requestCode(false);
+      throw e;
+    }
   }
 
   async submitCode(code: string): Promise<'ok' | 'password'> {

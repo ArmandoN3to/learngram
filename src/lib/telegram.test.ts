@@ -92,6 +92,35 @@ describe('getClient', () => {
   });
 });
 
+describe('LoginFlow.sendCode', () => {
+  const sent = async (type: 'SentCodeTypeApp' | 'SentCodeTypeSms', length: number) => {
+    const { Api } = await import('telegram');
+    return new Api.auth.SentCode({ type: new Api.auth[type]({ length }), phoneCodeHash: 'hash' });
+  };
+
+  it.each([5, 6])('informa o tamanho do código que o Telegram enviou (%i dígitos)', async (length) => {
+    const { tg } = await open();
+    fake.invoke = () => sent('SentCodeTypeApp', length);
+    const flow = new tg.LoginFlow(1, 'x');
+    await expect(flow.sendCode('+55 11 91234-5678')).resolves.toEqual({ viaApp: true, length });
+    expect(fake.invoked).toEqual(['auth.SendCode']);
+  });
+
+  it('diferencia o código enviado por SMS', async () => {
+    const { tg } = await open();
+    fake.invoke = () => sent('SentCodeTypeSms', 6);
+    await expect(new tg.LoginFlow(1, 'x').sendCode('+5511912345678')).resolves.toEqual({ viaApp: false, length: 6 });
+  });
+
+  it('pede o código de novo uma vez quando o Telegram reinicia o login', async () => {
+    const { tg } = await open();
+    fake.invoke = () =>
+      fake.invoked.length === 1 ? Promise.reject(rpcError('AUTH_RESTART')) : sent('SentCodeTypeApp', 6);
+    await expect(new tg.LoginFlow(1, 'x').sendCode('+5511912345678')).resolves.toMatchObject({ length: 6 });
+    expect(fake.invoked).toEqual(['auth.SendCode', 'auth.SendCode']);
+  });
+});
+
 describe('logout', () => {
   it('encerra a sessão no Telegram e limpa o navegador', async () => {
     const { tg, session } = await open();

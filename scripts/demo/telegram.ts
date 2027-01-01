@@ -14,7 +14,7 @@ export const friendlyError = (e: unknown) => (e instanceof Error ? e.message : S
 
 export class LoginFlow {
   constructor(_apiId: number, _apiHash: string) {}
-  async sendCode(_phone: string): Promise<boolean> {
+  async sendCode(_phone: string): Promise<{ viaApp: boolean; length: number }> {
     throw new Error('Modo demonstração: o login está desligado.');
   }
   async submitCode(_code: string): Promise<'ok' | 'password'> {
